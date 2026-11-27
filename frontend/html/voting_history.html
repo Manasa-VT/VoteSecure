@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>VoteSecure - My Voting History</title>
+
+    <link rel="stylesheet" href="../css/votesecure-theme.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: block;
+            padding: 35px 20px;
+            background:
+                radial-gradient(circle at 12% 15%, #bcecff, transparent 35%),
+                radial-gradient(circle at 85% 20%, #ffc9e8, transparent 35%),
+                radial-gradient(circle at 20% 90%, #ffe4a9, transparent 40%),
+                linear-gradient(135deg, #e4f6ff, #f5e7ff, #ffe9dc);
+            color: #34305e;
+        }
+
+        .history-container {
+            width: 100%;
+            max-width: 950px;
+            margin: 0 auto;
+            padding: 35px;
+            background: rgba(255,255,255,0.95);
+            border: 2px solid #e8d4ff;
+            border-radius: 22px;
+            box-shadow: 0 12px 35px rgba(113,81,160,0.18);
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .page-header h1 {
+            color: #6552c7;
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .page-header p {
+            color: #8274a5;
+            font-size: 15px;
+        }
+
+        .back-button {
+            display: inline-block;
+            width: auto;
+            margin: 0 0 25px;
+            padding: 11px 24px;
+            border: none;
+            border-radius: 25px;
+            background: linear-gradient(120deg, #a56de5, #e56cbb);
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .section-title {
+            color: #e05a9c;
+            font-size: 22px;
+            margin: 22px 0 15px;
+        }
+
+        .voter-info-box {
+            background: #f8f5ff;
+            border: 1px solid #e4d5ff;
+            border-radius: 14px;
+            padding: 20px;
+            line-height: 2.2;
+            color: #514477;
+            font-size: 16px;
+        }
+
+        .voter-info-box strong {
+            color: #5141b8;
+        }
+
+        #message {
+            margin: 20px 0;
+            padding: 14px;
+            border-radius: 10px;
+            background: #f8f5ff;
+            color: #6552a0;
+            text-align: center;
+        }
+
+        #message.error {
+            background: #fff0f0;
+            color: #c03952;
+        }
+
+        .vote-history-card {
+            margin: 18px 0;
+            padding: 22px;
+            background: #ffffff;
+            border: 1px solid #e5d8fa;
+            border-radius: 16px;
+            box-shadow: 0 6px 18px rgba(113,81,160,0.10);
+        }
+
+        .vote-card-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .vote-card-heading h3 {
+            color: #6552c7;
+            font-size: 19px;
+            margin: 0;
+        }
+
+        .recorded-badge {
+            background: #e0f7e9;
+            color: #16834b;
+            border: 1px solid #b8e8ca;
+            padding: 7px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .vote-details-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        .vote-details-table th {
+            background: #eee8ff;
+            color: #5141b8;
+            padding: 13px;
+            text-align: left;
+        }
+
+        .vote-details-table td {
+            padding: 13px;
+            border-bottom: 1px solid #eee8f8;
+            color: #514477;
+            word-break: break-word;
+        }
+
+        .vote-details-table td:first-child {
+            width: 38%;
+        }
+
+        .vote-details-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 15px 10px;
+            }
+
+            .history-container {
+                padding: 20px 14px;
+            }
+
+            .page-header h1 {
+                font-size: 25px;
+            }
+
+            .vote-history-card {
+                padding: 15px 10px;
+            }
+
+            .vote-details-table th,
+            .vote-details-table td {
+                padding: 10px 7px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="history-container">
+
+        <header class="page-header">
+            <h1>My Voting History</h1>
+            <p>View your previously recorded votes</p>
+        </header>
+
+        <button class="back-button" onclick="goBack()">
+            ← Go Back
+        </button>
+
+        <h2 class="section-title">Voter Information</h2>
+
+        <div class="voter-info-box" id="voterInfo">
+            Loading voter information...
+        </div>
+
+        <h2 class="section-title">My Votes</h2>
+
+        <div id="message">
+            Loading voting history...
+        </div>
+
+        <div id="historyBody"></div>
+
+    </main>
+
+    <script src="../js/voting-history.js"></script>
+
+</body>
+</html>
+

@@ -1,0 +1,333 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoteSecure - Manage Parties</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+
+    <style>
+        body {
+            display: block;
+            min-height: 100vh;
+            padding: 30px 15px;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 1000px;
+            margin: 0 auto;
+            text-align: left;
+        }
+
+        h1, .page-subtitle {
+            text-align: center;
+        }
+
+        .party-form {
+            margin-top: 25px;
+            padding: 22px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.10);
+        }
+
+        .party-form h2 {
+            margin: 0 0 15px;
+        }
+
+        .party-form input,
+        .party-form textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        .party-form textarea {
+            min-height: 90px;
+            resize: vertical;
+        }
+
+        .party-form button {
+            width: auto;
+            min-width: 130px;
+            padding: 12px 20px;
+        }
+
+        /* PARTY ID FIELD */
+        .party-id-field {
+            margin-bottom: 12px;
+        }
+
+        .party-id-field label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        #partyId {
+            width: 100%;
+        }
+
+        #partyId:read-only {
+            background: #e2e8f0;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+
+        #partyId:not(:read-only) {
+            background: white;
+            color: #172554;
+            border: 2px solid #f59e0b;
+        }
+
+        .symbol-upload {
+            margin: 15px 0;
+            padding: 15px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 8px;
+        }
+
+        .symbol-upload label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .symbol-upload input[type="file"] {
+            background: white;
+            color: #172554;
+        }
+
+        #partyImagePreview {
+            display: none;
+            width: 120px;
+            height: 120px;
+            object-fit: contain;
+            margin-top: 10px;
+            background: white;
+            border-radius: 8px;
+            padding: 8px;
+        }
+
+        .party-list {
+            margin-top: 25px;
+            padding: 22px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.10);
+        }
+
+        .party-list h2 {
+            margin: 0 0 15px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            color: #172554;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #dbeafe;
+            text-align: left;
+        }
+
+        th {
+            background: #1d4ed8;
+            color: white;
+        }
+
+        .action-btn {
+            width: auto;
+            margin: 3px;
+            padding: 8px 12px;
+            font-size: 13px;
+        }
+
+        .edit-btn {
+            background: #d97706;
+        }
+
+        .delete-btn {
+            background: #dc2626;
+        }
+
+        #partyMessage {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .back-btn {
+            display: inline-block;
+            width: auto;
+            padding: 10px 18px;
+            background: #475569;
+            text-decoration: none;
+            color: white;
+            border-radius: 7px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                width: 100%;
+                padding: 20px 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<main class="container">
+
+    <h1>VoteSecure</h1>
+    <p class="page-subtitle">Party Management</p>
+
+    <a class="back-btn" href="admin-dashboard.html">
+        Back to Dashboard
+    </a>
+
+    <section class="party-form">
+
+        <h2 id="formTitle">Add New Party</h2>
+
+        <form id="partyForm">
+
+            <!-- EDITABLE PARTY ID -->
+            <div class="party-id-field">
+
+                <label for="partyId">Party ID</label>
+
+                <input
+                    type="number"
+                    id="partyId"
+                    min="1"
+                    step="1"
+                    placeholder="Party ID (automatically generated)"
+                    readonly
+                >
+
+                <small>
+                    Party ID can be changed when editing an existing party.
+                </small>
+
+            </div>
+
+            <!-- PARTY NAME -->
+            <input
+                type="text"
+                id="partyName"
+                placeholder="Enter Party Name"
+                maxlength="100"
+                required
+            >
+
+            <!-- PARTY SYMBOL -->
+            <input
+                type="text"
+                id="partySymbol"
+                placeholder="Enter Party Symbol (Example: Book)"
+                maxlength="255"
+            >
+
+            <!-- PARTY DESCRIPTION -->
+            <textarea
+                id="partyDescription"
+                placeholder="Enter Party Description"
+            ></textarea>
+
+            <!-- PARTY SYMBOL IMAGE UPLOAD -->
+            <div class="symbol-upload">
+
+                <label for="partyImage">
+                    Upload Party Symbol Picture
+                </label>
+
+                <input
+                    type="file"
+                    id="partyImage"
+                    accept="image/png,image/jpeg"
+                >
+
+                <img
+                    id="partyImagePreview"
+                    alt="Party symbol preview"
+                >
+
+                <p>
+                    <small>
+                        Select a PNG or JPG image for the party symbol.
+                    </small>
+                </p>
+
+            </div>
+
+            <!-- SAVE PARTY -->
+            <button type="submit" id="savePartyBtn">
+                Add Party
+            </button>
+
+            <!-- CANCEL EDIT -->
+            <button
+                type="button"
+                id="cancelEditBtn"
+                style="display:none;background:#64748b;"
+            >
+                Cancel Edit
+            </button>
+
+        </form>
+
+        <p id="partyMessage"></p>
+
+    </section>
+
+    <!-- REGISTERED PARTIES -->
+    <section class="party-list">
+
+        <h2>Registered Parties</h2>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Party Name</th>
+                        <th>Symbol</th>
+                        <th>Description</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="partiesTableBody">
+
+                    <tr>
+                        <td colspan="5">Loading parties...</td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</main>
+
+<script src="../js/parties.js"></script>
+
+</body>
+</html>

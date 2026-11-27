@@ -1,0 +1,440 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoteSecure - Voter Registration</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background:
+                radial-gradient(circle at 12% 15%, #bcecff, transparent 35%),
+                radial-gradient(circle at 85% 20%, #ffc9e8, transparent 35%),
+                radial-gradient(circle at 20% 90%, #ffe4a9, transparent 40%),
+                linear-gradient(135deg, #e4f6ff, #f5e7ff, #ffe9dc);
+            color: #34305e;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 460px;
+            padding: 30px;
+            background: #ffffff;
+            border: 2px solid #e8d4ff;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 35px rgba(113, 81, 160, 0.18);
+        }
+
+        h1 {
+            color: #5141b8;
+            margin-bottom: 8px;
+            font-size: 34px;
+        }
+
+        .subtitle {
+            color: #8274a5;
+            margin-bottom: 22px;
+        }
+
+        h2 {
+            color: #e05a9c;
+            margin: 20px 0;
+        }
+
+        input, select {
+            display: block;
+            width: 100%;
+            padding: 13px;
+            margin: 12px 0;
+            border: 2px solid #d8c9ef;
+            border-radius: 10px;
+            outline: none;
+            background: #f8f5ff;
+            color: #34305e;
+            font-size: 15px;
+        }
+
+        input:focus, select:focus {
+            border-color: #ad7be8;
+        }
+
+        select {
+            cursor: pointer;
+        }
+
+        select:disabled {
+            background: #eeeeF5;
+            cursor: not-allowed;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 25px;
+            background: linear-gradient(120deg, #a56de5, #e56cbb, #ff9a83);
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: linear-gradient(120deg, #8c51d3, #d94eaa, #f47d6c);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #message {
+            margin-top: 16px;
+            font-weight: 600;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .login-link {
+            margin-top: 20px;
+            color: #8274a5;
+        }
+
+        .login-link a {
+            color: #a45dd0;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .login-link a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 22px;
+            }
+
+            h1 {
+                font-size: 29px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="container">
+
+        <h1>🗳️ VoteSecure</h1>
+
+        <p class="subtitle">Secure Online Voting System</p>
+
+        <h2>Voter Registration</h2>
+
+        <form id="registerForm">
+
+            <input
+                type="text"
+                id="fullName"
+                placeholder="Full Name"
+                autocomplete="name"
+                required
+            >
+
+            <input
+                type="email"
+                id="email"
+                placeholder="Email Address"
+                autocomplete="email"
+                required
+            >
+
+            <input
+                type="password"
+                id="password"
+                placeholder="Password (minimum 8 characters)"
+                minlength="8"
+                autocomplete="new-password"
+                required
+            >
+
+            <select id="district" required>
+                <option value="">Loading districts...</option>
+            </select>
+
+            <select id="constituency" required disabled>
+                <option value="">Select Constituency</option>
+            </select>
+
+            <button type="submit" id="registerButton">
+                Register
+            </button>
+
+            <p id="message" role="status"></p>
+
+        </form>
+
+        <p class="login-link">
+            Already registered?
+            <a href="/html/login.html">Login</a>
+        </p>
+
+    </main>
+
+    <script>
+        const API = "http://127.0.0.1:8080";
+
+        const registerForm = document.getElementById("registerForm");
+        const message = document.getElementById("message");
+        const districtSelect = document.getElementById("district");
+        const constituencySelect = document.getElementById("constituency");
+        const registerButton = document.getElementById("registerButton");
+
+        function showMessage(text, color) {
+            message.textContent = text;
+            message.style.color = color;
+        }
+
+        // LOAD DISTRICTS
+        async function loadDistricts() {
+            districtSelect.disabled = true;
+            districtSelect.innerHTML =
+                '<option value="">Loading districts...</option>';
+
+            try {
+                const response = await fetch(
+                    API + "/api/districts",
+                    { cache: "no-store" }
+                );
+
+                const data = await response.json();
+
+                console.log("District response:", data);
+
+                if (!response.ok || data.success !== true ||
+                    !Array.isArray(data.districts)) {
+                    throw new Error(data.message || "Unable to load districts.");
+                }
+
+                districtSelect.innerHTML =
+                    '<option value="">Select District</option>';
+
+                data.districts.forEach(function(district) {
+                    const option = document.createElement("option");
+                    option.value = district.district_id;
+                    option.textContent = district.district_name;
+                    districtSelect.appendChild(option);
+                });
+
+                if (data.districts.length > 0) {
+                    districtSelect.disabled = false;
+                } else {
+                    districtSelect.innerHTML =
+                        '<option value="">No districts available</option>';
+                }
+
+            } catch (error) {
+                console.error("District error:", error);
+
+                districtSelect.innerHTML =
+                    '<option value="">Failed to load districts</option>';
+
+                showMessage(
+                    "Cannot load districts. Check the backend connection.",
+                    "red"
+                );
+            }
+        }
+
+        // LOAD CONSTITUENCIES
+        districtSelect.addEventListener("change", async function() {
+            const districtId = districtSelect.value;
+
+            constituencySelect.disabled = true;
+            constituencySelect.innerHTML =
+                '<option value="">Select Constituency</option>';
+
+            if (!districtId) {
+                return;
+            }
+
+            constituencySelect.innerHTML =
+                '<option value="">Loading constituencies...</option>';
+
+            try {
+                const response = await fetch(
+                    API + "/api/constituencies?districtId=" +
+                    encodeURIComponent(districtId),
+                    { cache: "no-store" }
+                );
+
+                const data = await response.json();
+
+                console.log("Constituency response:", data);
+
+                if (!response.ok || data.success !== true ||
+                    !Array.isArray(data.constituencies)) {
+                    throw new Error(
+                        data.message || "Unable to load constituencies."
+                    );
+                }
+
+                constituencySelect.innerHTML =
+                    '<option value="">Select Constituency</option>';
+
+                data.constituencies.forEach(function(item) {
+                    const option = document.createElement("option");
+                    option.value = item.constituency_id;
+                    option.textContent = item.constituency_name;
+                    constituencySelect.appendChild(option);
+                });
+
+                if (data.constituencies.length > 0) {
+                    constituencySelect.disabled = false;
+                } else {
+                    constituencySelect.innerHTML =
+                        '<option value="">No constituencies available</option>';
+
+                    showMessage(
+                        "No constituencies found for this district.",
+                        "red"
+                    );
+                }
+
+            } catch (error) {
+                console.error("Constituency error:", error);
+
+                constituencySelect.innerHTML =
+                    '<option value="">Failed to load constituencies</option>';
+
+                showMessage(error.message, "red");
+            }
+        });
+
+        // VOTER REGISTRATION
+        registerForm.addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const fullName =
+                document.getElementById("fullName").value.trim();
+
+            const email =
+                document.getElementById("email").value.trim();
+
+            const password =
+                document.getElementById("password").value;
+
+            const constituencyId =
+                Number(constituencySelect.value);
+
+            if (!fullName || !email || !password) {
+                showMessage("Please fill in all required fields.", "red");
+                return;
+            }
+
+            if (password.length < 8) {
+                showMessage(
+                    "Password must contain at least 8 characters.",
+                    "red"
+                );
+                return;
+            }
+
+            if (!districtSelect.value ||
+                !constituencyId ||
+                constituencySelect.disabled) {
+                showMessage(
+                    "Please select your district and constituency.",
+                    "red"
+                );
+                return;
+            }
+
+            registerButton.disabled = true;
+            registerButton.textContent = "Registering...";
+
+            showMessage(
+                "Please wait. Registering your details...",
+                "#8b4bc1"
+            );
+
+            try {
+                const response = await fetch(
+                    API + "/api/voters/register",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            fullName: fullName,
+                            email: email,
+                            password: password,
+                            constituencyId: constituencyId
+                        })
+                    }
+                );
+
+                const data = await response.json();
+
+                console.log("Registration response:", data);
+
+                if (response.ok && data.success === true) {
+                    showMessage(
+                        data.message ||
+                        "Registration successful! You can now log in.",
+                        "green"
+                    );
+
+                    registerForm.reset();
+
+                    constituencySelect.innerHTML =
+                        '<option value="">Select Constituency</option>';
+
+                    constituencySelect.disabled = true;
+
+                } else {
+                    showMessage(
+                        data.message ||
+                        data.error ||
+                        "Registration failed. Please try again.",
+                        "red"
+                    );
+                }
+
+            } catch (error) {
+                console.error("Registration error:", error);
+
+                showMessage(
+                    "Cannot connect to server. Please check your backend.",
+                    "red"
+                );
+
+            } finally {
+                registerButton.disabled = false;
+                registerButton.textContent = "Register";
+            }
+        });
+
+        // INITIALIZE PAGE
+        loadDistricts();
+    </script>
+
+</body>
+</html>

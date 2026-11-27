@@ -1,0 +1,245 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoteSecure - Login</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 430px;
+            padding: 40px 32px;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 42px;
+            margin-bottom: 12px;
+        }
+
+        h1, h2, .subtitle {
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 30px;
+        }
+
+        .subtitle {
+            margin: 8px 0 30px;
+            font-size: 14px;
+        }
+
+        h2 {
+            margin-bottom: 25px;
+            font-size: 23px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 9px;
+            font-size: 14px;
+            text-align: left;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .password-box {
+            position: relative;
+            width: 100%;
+        }
+
+        .password-box input {
+            padding-right: 55px;
+        }
+
+        #togglePassword {
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 45px;
+            height: 42px;
+            padding: 0;
+            margin: 0;
+            background: transparent !important;
+            color: #51458f !important;
+            box-shadow: none !important;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #togglePassword svg {
+            width: 23px;
+            height: 23px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 15px;
+            margin-top: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .login-btn:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
+        #message {
+            min-height: 24px;
+            margin-top: 18px;
+            text-align: center;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .forgot-password {
+            margin-top: 16px;
+            text-align: right;
+            font-size: 14px;
+        }
+
+        .forgot-password a {
+            color: #51458f;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .forgot-password a:hover {
+            text-decoration: underline;
+        }
+
+        .register {
+            margin-top: 22px;
+            text-align: center;
+            font-size: 14px;
+        }
+    </style>
+
+    <link rel="stylesheet" href="../css/votesecure-theme.css">
+</head>
+
+<body>
+
+<main class="container">
+
+    <div class="logo">🗳️</div>
+
+    <h1>VoteSecure</h1>
+
+    <p class="subtitle">
+        Your Vote. Your Voice. Your Future.
+    </p>
+
+    <h2>Account Login</h2>
+
+    <form id="loginForm">
+
+        <div class="input-group">
+
+            <label for="email">Email Address</label>
+
+            <input
+                type="email"
+                id="email"
+                placeholder="Enter your registered email"
+                autocomplete="username"
+                required>
+
+        </div>
+
+        <div class="input-group">
+
+            <label for="password">Password</label>
+
+            <div class="password-box">
+
+                <input
+                    type="password"
+                    id="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required>
+
+                <button
+                    type="button"
+                    id="togglePassword"
+                    aria-label="Show password"
+                    title="Show password">
+
+                    <svg id="eyeIcon" viewBox="0 0 24 24">
+                        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+
+                </button>
+
+            </div>
+
+        </div>
+
+        <button
+            type="submit"
+            id="loginButton"
+            class="login-btn">
+            Login Securely
+        </button>
+
+    </form>
+
+    <!-- FORGOT PASSWORD LINK -->
+    <p class="forgot-password">
+        <a href="forgot-password.html">
+            Forgot Password?
+        </a>
+    </p>
+
+    <p id="message" role="status" aria-live="polite"></p>
+
+    <p class="register">
+        New voter?
+        <a href="index.html">Register here</a>
+    </p>
+
+</main>
+
+<script src="../js/login.js?v=21"></script>
+
+</body>
+</html>

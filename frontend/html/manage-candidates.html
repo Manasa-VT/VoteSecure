@@ -1,0 +1,352 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoteSecure - Manage Candidates</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Segoe UI", Arial, sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    padding: 35px 15px;
+    background: linear-gradient(135deg, #07152f, #102b55, #164e80);
+    color: white;
+}
+
+.container {
+    width: 100%;
+    max-width: 950px;
+    margin: auto;
+    padding: 30px;
+    background: rgba(255,255,255,0.09);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 18px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+}
+
+h1 {
+    text-align: center;
+    color: #65d5ff;
+    font-size: 34px;
+    margin-bottom: 8px;
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 30px;
+    font-size: 25px;
+}
+
+h3 {
+    margin: 25px 0 15px;
+    color: #65d5ff;
+}
+
+.form-group {
+    margin-bottom: 18px;
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #e5f3ff;
+}
+
+input, select {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 9px;
+    outline: none;
+    background: #f7fbff;
+    color: #15243a;
+    font-size: 15px;
+}
+
+input:focus, select:focus {
+    border: 2px solid #65d5ff;
+}
+
+select:disabled {
+    background: #cbd5e1;
+    cursor: not-allowed;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 12px;
+    border: none;
+    border-radius: 9px;
+    background: linear-gradient(90deg, #0784d8, #05b6c9);
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:hover {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+#backBtn {
+    background: #334b6b;
+    margin-top: 25px;
+}
+
+#cancelEditBtn {
+    background: #64748b;
+    margin-bottom: 15px;
+}
+
+#message {
+    margin-top: 16px;
+    text-align: center;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.section-divider {
+    border: 0;
+    border-top: 1px solid rgba(255,255,255,0.2);
+    margin: 25px 0;
+}
+
+.candidate-filters {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.15);
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+#searchCandidate {
+    margin-bottom: 14px;
+}
+
+#applyFiltersBtn {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    margin-top: 15px;
+    background: linear-gradient(90deg, #0784d8, #05b6c9);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#applyFiltersBtn:hover {
+    filter: brightness(1.15);
+}
+
+#clearFiltersBtn {
+    background: #64748b;
+    margin-top: 10px;
+}
+
+.candidate-card {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.15);
+    padding: 18px;
+    margin-bottom: 14px;
+    border-radius: 10px;
+}
+
+.candidate-card h4 {
+    color: #75ddff;
+    margin-bottom: 8px;
+    font-size: 19px;
+}
+
+.candidate-card p {
+    color: #e5efff;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.candidate-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.candidate-actions button {
+    flex: 1;
+    margin-top: 0;
+}
+
+.edit-btn {
+    background: #087fc4;
+}
+
+.delete-btn {
+    background: #d9364f;
+}
+
+.empty-message {
+    text-align: center;
+    padding: 20px;
+    color: #dbeafe;
+}
+
+@media(max-width: 600px) {
+    .container {
+        padding: 20px;
+    }
+
+    h1 {
+        font-size: 28px;
+    }
+
+    .filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .candidate-actions {
+        flex-direction: column;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<main class="container">
+
+    <h1>VoteSecure</h1>
+    <h2>Manage Candidates</h2>
+
+    <form id="candidateForm">
+
+        <div class="form-group">
+            <label for="candidateName">Candidate Full Name</label>
+            <input
+                type="text"
+                id="candidateName"
+                placeholder="Enter candidate full name"
+                maxlength="100"
+                required>
+        </div>
+
+        <div class="form-group">
+            <label for="electionId">District Election</label>
+            <select id="electionId" required>
+                <option value="">Loading district elections...</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="districtId">District</label>
+            <select id="districtId" required>
+                <option value="">Loading districts...</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="constituencyId">Constituency</label>
+            <select id="constituencyId" required disabled>
+                <option value="">Select District First</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="partyId">Political Party</label>
+            <select id="partyId" required>
+                <option value="">Loading political parties...</option>
+            </select>
+        </div>
+
+        <button type="submit" id="addCandidateBtn">
+            Add Candidate
+        </button>
+
+        <div id="editCancelContainer" style="display:none;">
+            <button type="button" id="cancelEditBtn">
+                Cancel Edit
+            </button>
+        </div>
+
+    </form>
+
+    <p id="message" role="status"></p>
+
+    <hr class="section-divider">
+
+    <h3>Search and Filter Candidates</h3>
+
+    <div class="candidate-filters">
+
+        <input
+            type="text"
+            id="searchCandidate"
+            placeholder="Search candidate by name...">
+
+        <div class="filter-grid">
+
+            <select id="filterElection">
+                <option value="">All Elections</option>
+            </select>
+
+            <select id="filterDistrict">
+                <option value="">All Districts</option>
+            </select>
+
+            <select id="filterParty">
+                <option value="">All Political Parties</option>
+            </select>
+
+        </div>
+
+        <button type="button" id="applyFiltersBtn">
+            Filter Candidates
+        </button>
+
+        <button type="button" id="clearFiltersBtn">
+            Clear Filters
+        </button>
+
+    </div>
+
+    <h3>Candidate List</h3>
+
+    <div id="candidateList">
+        Loading candidates...
+    </div>
+
+    <button type="button" id="backBtn">
+        Back to Dashboard
+    </button>
+
+</main>
+
+<script src="../js/manage-candidates.js"></script>
+
+</body>
+</html>

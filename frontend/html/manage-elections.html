@@ -1,0 +1,1032 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoteSecure - Manage District Elections</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Segoe UI", Arial, sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    padding: 35px 18px;
+    color: #f8fafc;
+    background: linear-gradient(135deg, #020617, #0f172a, #1e3a8a);
+}
+
+.container {
+    max-width: 1000px;
+    margin: 20px auto;
+    padding: 35px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 18px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.35);
+}
+
+h1 {
+    text-align: center;
+    color: #60a5fa;
+    font-size: 34px;
+    margin-bottom: 8px;
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 28px;
+    color: #e2e8f0;
+}
+
+h3 {
+    color: #93c5fd;
+    margin: 25px 0 15px;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    max-width: 600px;
+    margin: auto;
+}
+
+label {
+    color: #cbd5e1;
+    font-weight: 600;
+}
+
+input, select {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 13px;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    background: #0f172a;
+    color: white;
+    outline: none;
+    font-size: 15px;
+}
+
+input:focus, select:focus {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 2px rgba(96,165,250,0.2);
+}
+
+.picker-input {
+    cursor: pointer;
+}
+
+input::placeholder {
+    color: #94a3b8;
+}
+
+button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    background: #2563eb;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#message {
+    text-align: center;
+    margin: 18px 0;
+    overflow-wrap: anywhere;
+    min-height: 20px;
+    font-weight: 600;
+}
+
+#electionList {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 18px;
+    margin-top: 18px;
+}
+
+.election-card {
+    padding: 22px;
+    background: rgba(15,23,42,0.9);
+    border: 1px solid #334155;
+    border-radius: 12px;
+}
+
+.election-card h3 {
+    margin: 0 0 15px;
+    color: #93c5fd;
+    overflow-wrap: anywhere;
+}
+
+.election-card p {
+    margin: 10px 0;
+    color: #cbd5e1;
+    overflow-wrap: anywhere;
+}
+
+.status {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.upcoming {
+    background: #713f12;
+    color: #fde68a;
+}
+
+.active {
+    background: #14532d;
+    color: #bbf7d0;
+}
+
+.completed {
+    background: #334155;
+    color: #e2e8f0;
+}
+
+.delete-election-btn {
+    width: 100%;
+    margin-top: 18px;
+    background: #dc2626;
+}
+
+.delete-election-btn:hover {
+    background: #b91c1c;
+}
+
+.back-btn {
+    display: block;
+    width: fit-content;
+    margin: 30px auto 0;
+}
+
+.loading {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: #cbd5e1;
+    padding: 20px;
+}
+
+.picker-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(0,0,0,0.8);
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+}
+
+.picker-overlay.show {
+    display: flex;
+}
+
+.picker-panel {
+    width: 100%;
+    max-width: 390px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 22px;
+    background: #0f172a;
+    border: 1px solid #475569;
+    border-radius: 16px;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.6);
+}
+
+.picker-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    color: #93c5fd;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.picker-close {
+    background: #334155;
+    padding: 7px 12px;
+}
+
+.calendar-navigation {
+    display: grid;
+    grid-template-columns: 42px 1fr 42px;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.calendar-navigation button {
+    padding: 10px;
+}
+
+.calendar-navigation select,
+#calendarYear {
+    min-height: 42px;
+    padding: 8px;
+}
+
+#calendarYear {
+    margin-bottom: 15px;
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    text-align: center;
+}
+
+.weekday {
+    padding: 8px 0;
+    color: #93c5fd;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.calendar-day {
+    min-height: 39px;
+    padding: 8px 2px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    color: white;
+    font-size: 13px;
+}
+
+.calendar-day:hover,
+.calendar-day.selected {
+    background: #2563eb;
+}
+
+.calendar-day.today {
+    border: 2px solid #fbbf24;
+}
+
+.calendar-day.empty {
+    visibility: hidden;
+}
+
+.calendar-footer {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.calendar-footer button {
+    flex: 1;
+}
+
+.time-selectors {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 25px 0;
+}
+
+.time-selectors select {
+    min-height: 65px;
+    text-align: center;
+    font-size: 22px;
+}
+
+.ampm-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 22px;
+}
+
+.ampm-buttons button {
+    width: 100px;
+    padding: 13px;
+    background: #334155;
+}
+
+.ampm-buttons button.selected {
+    background: #2563eb;
+    border: 2px solid #93c5fd;
+}
+
+.picker-confirm {
+    width: 100%;
+}
+
+@media(max-width:600px) {
+    .container {
+        padding: 20px;
+    }
+
+    h1 {
+        font-size: 27px;
+    }
+
+    .picker-panel {
+        padding: 16px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<main class="container">
+    <h1>VoteSecure</h1>
+    <h2>Manage District Elections</h2>
+
+    <h3>Create New District Election</h3>
+
+    <form id="electionForm">
+        <label for="electionName">Select District Election</label>
+
+        <select id="electionName" required>
+            <option value="">-- Select District Election --</option>
+            <option value="Bengaluru Urban Zilla Panchayat Election 2026">Bengaluru Urban Zilla Panchayat Election 2026</option>
+            <option value="Mysuru Zilla Panchayat Election 2026">Mysuru Zilla Panchayat Election 2026</option>
+            <option value="Mandya Zilla Panchayat Election 2026">Mandya Zilla Panchayat Election 2026</option>
+            <option value="Tumakuru Zilla Panchayat Election 2026">Tumakuru Zilla Panchayat Election 2026</option>
+            <option value="Hassan Zilla Panchayat Election 2026">Hassan Zilla Panchayat Election 2026</option>
+            <option value="Belagavi Zilla Panchayat Election 2026">Belagavi Zilla Panchayat Election 2026</option>
+            <option value="Dharwad Zilla Panchayat Election 2026">Dharwad Zilla Panchayat Election 2026</option>
+            <option value="Shivamogga Zilla Panchayat Election 2026">Shivamogga Zilla Panchayat Election 2026</option>
+            <option value="Udupi Zilla Panchayat Election 2026">Udupi Zilla Panchayat Election 2026</option>
+            <option value="Dakshina Kannada Zilla Panchayat Election 2026">Dakshina Kannada Zilla Panchayat Election 2026</option>
+        </select>
+
+        <label for="startDate">Election Start Date</label>
+        <input type="text" id="startDate" class="picker-input"
+               placeholder="📅 Click here to select start date"
+               readonly required>
+
+        <label for="startTime">Election Start Time</label>
+        <input type="text" id="startTime" class="picker-input"
+               placeholder="🕒 Click here to select start time"
+               readonly required>
+
+        <label for="endDate">Election End Date</label>
+        <input type="text" id="endDate" class="picker-input"
+               placeholder="📅 Click here to select end date"
+               readonly required>
+
+        <label for="endTime">Election End Time</label>
+        <input type="text" id="endTime" class="picker-input"
+               placeholder="🕒 Click here to select end time"
+               readonly required>
+
+        <button type="submit" id="createButton">
+            Create District Election
+        </button>
+    </form>
+
+    <p id="message" role="status" aria-live="polite"></p>
+
+    <h3>Existing District Elections</h3>
+    <div id="electionList">
+        <p class="loading">Loading elections...</p>
+    </div>
+
+    <button type="button" class="back-btn"
+            onclick="window.location.href='admin-dashboard.html'">
+        Back to Dashboard
+    </button>
+</main>
+
+<div class="picker-overlay" id="pickerOverlay">
+    <div class="picker-panel" id="pickerPanel"></div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const API_URL = "http://127.0.0.1:8080";
+
+    const form = document.getElementById("electionForm");
+    const electionName = document.getElementById("electionName");
+    const startDate = document.getElementById("startDate");
+    const endDate = document.getElementById("endDate");
+    const startTime = document.getElementById("startTime");
+    const endTime = document.getElementById("endTime");
+    const message = document.getElementById("message");
+    const electionList = document.getElementById("electionList");
+    const createButton = document.getElementById("createButton");
+    const overlay = document.getElementById("pickerOverlay");
+    const panel = document.getElementById("pickerPanel");
+
+    let activeInput = null;
+    let calendarYear;
+    let calendarMonth;
+    let selectedHour = "09";
+    let selectedMinute = "00";
+    let selectedPeriod = "AM";
+
+    const months = [
+        "January", "February", "March", "April",
+        "May", "June", "July", "August",
+        "September", "October", "November", "December"
+    ];
+
+    const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    function todayISO() {
+        const d = new Date();
+        return d.getFullYear() + "-" +
+            String(d.getMonth() + 1).padStart(2, "0") + "-" +
+            String(d.getDate()).padStart(2, "0");
+    }
+
+    function formatDate(value) {
+        const [year, month, day] = value.split("-").map(Number);
+        const d = new Date(year, month - 1, day);
+        return weekdays[d.getDay()] + ", " + day + " " +
+            months[month - 1] + " " + year;
+    }
+
+    function validDate(value) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        const [y, m, d] = value.split("-").map(Number);
+        const date = new Date(y, m - 1, d);
+        return date.getFullYear() === y &&
+            date.getMonth() === m - 1 &&
+            date.getDate() === d;
+    }
+
+    function validTime(value) {
+        return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+    }
+
+    function normalizeName(value) {
+        return String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
+    }
+
+    async function readResponse(response) {
+        const responseText = await response.text();
+        if (!responseText) return {};
+        try {
+            return JSON.parse(responseText);
+        } catch {
+            return { message: responseText };
+        }
+    }
+
+    function extractElections(data) {
+        if (Array.isArray(data)) return data;
+        if (Array.isArray(data.elections)) return data.elections;
+        if (Array.isArray(data.data)) return data.data;
+        if (Array.isArray(data.results)) return data.results;
+        return null;
+    }
+
+    async function getElections() {
+        const response = await fetch(API_URL + "/api/elections", {
+            method: "GET",
+            cache: "no-store",
+            headers: { "Accept": "application/json" }
+        });
+
+        const data = await readResponse(response);
+
+        if (!response.ok) {
+            throw new Error(data.message || data.error ||
+                "Could not load elections. HTTP " + response.status);
+        }
+
+        const elections = extractElections(data);
+
+        if (!elections) {
+            throw new Error("GET /api/elections did not return an election list.");
+        }
+
+        return elections;
+    }
+
+    function getId(election) {
+        return election.election_id ?? election.electionId ?? election.id;
+    }
+
+    function getName(election) {
+        return election.election_name ?? election.electionName ?? election.name ?? "";
+    }
+
+    function closePicker() {
+        overlay.classList.remove("show");
+        activeInput = null;
+    }
+
+    // CALENDAR
+    function openCalendar(input) {
+        activeInput = input;
+
+        const existing = input.dataset.value;
+        if (existing && validDate(existing)) {
+            const parts = existing.split("-").map(Number);
+            calendarYear = parts[0];
+            calendarMonth = parts[1] - 1;
+        } else {
+            const now = new Date();
+            calendarYear = now.getFullYear();
+            calendarMonth = now.getMonth();
+        }
+
+        renderCalendar();
+        overlay.classList.add("show");
+    }
+
+    function renderCalendar() {
+        let html = `
+            <div class="picker-heading">
+                <span>📅 Select Election Date</span>
+                <button type="button" class="picker-close" id="closePicker">✕</button>
+            </div>
+            <div class="calendar-navigation">
+                <button type="button" id="previousMonth">❮</button>
+                <select id="calendarMonth">
+                    ${months.map((m, i) =>
+                        `<option value="${i}" ${i === calendarMonth ? "selected" : ""}>${m}</option>`
+                    ).join("")}
+                </select>
+                <button type="button" id="nextMonth">❯</button>
+            </div>
+            <label for="calendarYear">Select Year</label>
+            <select id="calendarYear"></select>
+            <div class="calendar-grid">
+                ${weekdays.map(d => `<div class="weekday">${d}</div>`).join("")}
+        `;
+
+        const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
+        const totalDays = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+
+        for (let i = 0; i < firstDay; i++) {
+            html += `<div class="calendar-day empty"></div>`;
+        }
+
+        const selected = activeInput.dataset.value || "";
+        const today = todayISO();
+
+        for (let day = 1; day <= totalDays; day++) {
+            const value = calendarYear + "-" +
+                String(calendarMonth + 1).padStart(2, "0") + "-" +
+                String(day).padStart(2, "0");
+
+            let classes = "calendar-day";
+            if (value === selected) classes += " selected";
+            if (value === today) classes += " today";
+
+            html += `<button type="button" class="${classes}" data-date="${value}">${day}</button>`;
+        }
+
+        html += `
+            </div>
+            <div class="calendar-footer">
+                <button type="button" id="todayButton">Today</button>
+                <button type="button" id="cancelCalendar">Cancel</button>
+            </div>
+        `;
+
+        panel.innerHTML = html;
+
+        const yearSelect = document.getElementById("calendarYear");
+        const currentYear = new Date().getFullYear();
+
+        for (let y = currentYear - 10; y <= currentYear + 20; y++) {
+            const option = document.createElement("option");
+            option.value = y;
+            option.textContent = y;
+            option.selected = y === calendarYear;
+            yearSelect.appendChild(option);
+        }
+
+        document.getElementById("previousMonth").onclick = function () {
+            calendarMonth--;
+            if (calendarMonth < 0) {
+                calendarMonth = 11;
+                calendarYear--;
+            }
+            renderCalendar();
+        };
+
+        document.getElementById("nextMonth").onclick = function () {
+            calendarMonth++;
+            if (calendarMonth > 11) {
+                calendarMonth = 0;
+                calendarYear++;
+            }
+            renderCalendar();
+        };
+
+        document.getElementById("calendarMonth").onchange = function () {
+            calendarMonth = Number(this.value);
+            renderCalendar();
+        };
+
+        yearSelect.onchange = function () {
+            calendarYear = Number(this.value);
+            renderCalendar();
+        };
+
+        panel.querySelectorAll("[data-date]").forEach(button => {
+            button.onclick = function () {
+                activeInput.dataset.value = this.dataset.date;
+                activeInput.value = formatDate(this.dataset.date);
+                closePicker();
+            };
+        });
+
+        document.getElementById("todayButton").onclick = function () {
+            const value = todayISO();
+            activeInput.dataset.value = value;
+            activeInput.value = formatDate(value);
+            closePicker();
+        };
+
+        document.getElementById("cancelCalendar").onclick = closePicker;
+        document.getElementById("closePicker").onclick = closePicker;
+    }
+
+    // CLOCK
+    function openClock(input) {
+        activeInput = input;
+
+        const existing = input.dataset.value;
+        if (existing && validTime(existing)) {
+            const [hour24, minute] = existing.split(":").map(Number);
+            selectedPeriod = hour24 >= 12 ? "PM" : "AM";
+            let hour12 = hour24 % 12;
+            if (hour12 === 0) hour12 = 12;
+            selectedHour = String(hour12).padStart(2, "0");
+            selectedMinute = String(minute).padStart(2, "0");
+        } else {
+            selectedHour = "09";
+            selectedMinute = "00";
+            selectedPeriod = "AM";
+        }
+
+        renderClock();
+        overlay.classList.add("show");
+    }
+
+    function renderClock() {
+        let hours = "";
+        let minutes = "";
+
+        for (let h = 1; h <= 12; h++) {
+            const v = String(h).padStart(2, "0");
+            hours += `<option value="${v}" ${v === selectedHour ? "selected" : ""}>${v}</option>`;
+        }
+
+        for (let m = 0; m <= 59; m++) {
+            const v = String(m).padStart(2, "0");
+            minutes += `<option value="${v}" ${v === selectedMinute ? "selected" : ""}>${v}</option>`;
+        }
+
+        panel.innerHTML = `
+            <div class="picker-heading">
+                <span>🕒 Select Election Time</span>
+                <button type="button" class="picker-close" id="closePicker">✕</button>
+            </div>
+            <p style="text-align:center;color:#cbd5e1;">
+                Select hour, minute and AM/PM
+            </p>
+            <div class="time-selectors">
+                <select id="clockHour" aria-label="Hour">${hours}</select>
+                <select id="clockMinute" aria-label="Minute">${minutes}</select>
+            </div>
+            <div class="ampm-buttons">
+                <button type="button" id="amButton"
+                    class="${selectedPeriod === "AM" ? "selected" : ""}">AM</button>
+                <button type="button" id="pmButton"
+                    class="${selectedPeriod === "PM" ? "selected" : ""}">PM</button>
+            </div>
+            <button type="button" class="picker-confirm" id="confirmTime">Confirm Time</button>
+        `;
+
+        document.getElementById("clockHour").onchange = function () {
+            selectedHour = this.value;
+        };
+
+        document.getElementById("clockMinute").onchange = function () {
+            selectedMinute = this.value;
+        };
+
+        document.getElementById("amButton").onclick = function () {
+            selectedPeriod = "AM";
+            renderClock();
+        };
+
+        document.getElementById("pmButton").onclick = function () {
+            selectedPeriod = "PM";
+            renderClock();
+        };
+
+        document.getElementById("confirmTime").onclick = function () {
+            let hour = Number(selectedHour);
+
+            if (selectedPeriod === "AM" && hour === 12) {
+                hour = 0;
+            } else if (selectedPeriod === "PM" && hour !== 12) {
+                hour += 12;
+            }
+
+            const backendTime = String(hour).padStart(2, "0") + ":" + selectedMinute;
+
+            activeInput.dataset.value = backendTime;
+            activeInput.value = selectedHour + ":" + selectedMinute + " " + selectedPeriod;
+
+            closePicker();
+        };
+
+        document.getElementById("closePicker").onclick = closePicker;
+    }
+
+    [startDate, endDate].forEach(input => {
+        input.addEventListener("click", function () {
+            openCalendar(this);
+        });
+    });
+
+    [startTime, endTime].forEach(input => {
+        input.addEventListener("click", function () {
+            openClock(this);
+        });
+    });
+
+    overlay.addEventListener("click", function (event) {
+        if (event.target === overlay) closePicker();
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") closePicker();
+    });
+
+    // DISPLAY ELECTIONS
+    async function loadElections() {
+        electionList.innerHTML = '<p class="loading">Loading elections...</p>';
+
+        try {
+            const elections = await getElections();
+
+            const seenIds = new Set();
+            const seenNames = new Set();
+
+            const uniqueElections = elections.filter(election => {
+                const id = getId(election);
+                const nameKey = normalizeName(getName(election));
+
+                if (id === undefined || id === null || !nameKey) return false;
+
+                const idKey = String(id);
+
+                if (seenIds.has(idKey) || seenNames.has(nameKey)) return false;
+
+                seenIds.add(idKey);
+                seenNames.add(nameKey);
+                return true;
+            });
+
+            electionList.innerHTML = "";
+
+            if (uniqueElections.length === 0) {
+                electionList.innerHTML = '<p class="loading">No elections available.</p>';
+                return uniqueElections;
+            }
+
+            uniqueElections.forEach(election => {
+                const card = document.createElement("div");
+                card.className = "election-card";
+
+                const name = document.createElement("h3");
+                name.textContent = getName(election) || "Unnamed Election";
+
+                const electionId = getId(election);
+
+                const id = document.createElement("p");
+                id.textContent = "Election ID: " + electionId;
+
+                const start = document.createElement("p");
+                start.textContent = "Start: " +
+                    (election.start_time ?? election.startDate ?? "Not available");
+
+                const end = document.createElement("p");
+                end.textContent = "End: " +
+                    (election.end_time ?? election.endDate ?? "Not available");
+
+                const status = document.createElement("p");
+                const electionStatus = election.status || "UNKNOWN";
+                status.textContent = "Status: " + electionStatus;
+                status.className = "status " + String(electionStatus).toLowerCase();
+
+                card.append(name, id, start, end, status);
+
+                const deleteButton = document.createElement("button");
+                deleteButton.type = "button";
+                deleteButton.className = "delete-election-btn";
+                deleteButton.textContent = "Delete This Election";
+
+                deleteButton.addEventListener("click", function () {
+                    deleteElection(electionId, name.textContent, deleteButton);
+                });
+
+                card.appendChild(deleteButton);
+                electionList.appendChild(card);
+            });
+
+            return uniqueElections;
+
+        } catch (error) {
+            electionList.innerHTML =
+                '<p class="loading">Unable to load elections. ' +
+                'Check that the backend is running and GET /api/elections works.</p>';
+            console.error("Load elections error:", error);
+            throw error;
+        }
+    }
+
+    // DELETE ELECTION
+    async function deleteElection(electionId, electionTitle, button) {
+        const confirmed = confirm(
+            "Are you sure you want to delete this election?\n\n" +
+            electionTitle + "\nElection ID: " + electionId +
+            "\n\nElections with votes cannot be deleted."
+        );
+
+        if (!confirmed) return;
+
+        button.disabled = true;
+        button.textContent = "Deleting...";
+        message.textContent = "";
+
+        try {
+            const response = await fetch(
+                API_URL + "/api/admin/elections/" + encodeURIComponent(electionId),
+                { method: "DELETE" }
+            );
+
+            const data = await readResponse(response);
+
+            if (!response.ok || data.success !== true) {
+                throw new Error(data.message || data.error || "Election could not be deleted.");
+            }
+
+            message.style.color = "#86efac";
+            message.textContent = data.message || "Election deleted successfully!";
+            alert("Election deleted successfully!");
+
+            await loadElections();
+
+        } catch (error) {
+            message.style.color = "#fca5a5";
+            message.textContent = error.message || "Delete request failed.";
+            button.disabled = false;
+            button.textContent = "Delete This Election";
+            console.error("Delete error:", error);
+        }
+    }
+
+    // CREATE ELECTION
+    form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        if (createButton.disabled) return;
+
+        message.textContent = "";
+        const name = electionName.value.trim();
+        const dateStart = startDate.dataset.value || "";
+        const timeStart = startTime.dataset.value || "";
+        const dateEnd = endDate.dataset.value || "";
+        const timeEnd = endTime.dataset.value || "";
+
+        if (!name || !dateStart || !timeStart || !dateEnd || !timeEnd) {
+            message.style.color = "#fca5a5";
+            message.textContent =
+                "Please select the district, both dates and both times.";
+            return;
+        }
+
+        if (!validDate(dateStart) || !validDate(dateEnd) ||
+            !validTime(timeStart) || !validTime(timeEnd)) {
+            message.style.color = "#fca5a5";
+            message.textContent = "Please select valid dates and times.";
+            return;
+        }
+
+        const selectedStart = dateStart + "T" + timeStart + ":00";
+        const selectedEnd = dateEnd + "T" + timeEnd + ":00";
+
+        if (new Date(selectedEnd) <= new Date(selectedStart)) {
+            message.style.color = "#fca5a5";
+            message.textContent =
+                "Election end date and time must be after the start date and time.";
+            return;
+        }
+
+        createButton.disabled = true;
+        createButton.textContent = "Checking election...";
+
+        try {
+            const latestElections = await getElections();
+            const normalizedName = normalizeName(name);
+
+            const duplicateExists = latestElections.some(election =>
+                normalizeName(getName(election)) === normalizedName
+            );
+
+            if (duplicateExists) {
+                throw new Error("This district election already exists.");
+            }
+
+            createButton.textContent = "Creating election...";
+
+            const response = await fetch(API_URL + "/api/admin/elections", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
+                body: JSON.stringify({
+                    electionName: name,
+                    startDate: selectedStart,
+                    endDate: selectedEnd
+                })
+            });
+
+            const data = await readResponse(response);
+
+            if (!response.ok || data.success !== true) {
+                throw new Error(
+                    data.message || data.error ||
+                    "The backend did not confirm election creation."
+                );
+            }
+
+            // Ask the GET route for the newly saved record.
+            createButton.textContent = "Verifying saved election...";
+
+            let refreshedElections = await getElections();
+
+            let savedElection = refreshedElections.find(election =>
+                normalizeName(getName(election)) === normalizedName
+            );
+
+            if (!savedElection) {
+                throw new Error(
+                    "The backend reported success, but GET /api/elections " +
+                    "did not return this election. Check the backend GET and POST routes."
+                );
+            }
+
+            message.style.color = "#86efac";
+            message.textContent = "District election created and saved successfully!";
+
+            form.reset();
+
+            [startDate, endDate, startTime, endTime].forEach(input => {
+                input.value = "";
+                delete input.dataset.value;
+            });
+
+            await loadElections();
+
+            alert(
+                "SUCCESS!\n\n" + name +
+                "\nElection ID: " + getId(savedElection) +
+                "\n\nDistrict election created and saved successfully!"
+            );
+
+        } catch (error) {
+            message.style.color = "#fca5a5";
+            message.textContent = error.message || "Unable to create the election.";
+            console.error("Create election error:", error);
+
+        } finally {
+            createButton.disabled = false;
+            createButton.textContent = "Create District Election";
+        }
+    });
+
+    loadElections().catch(error => console.error(error));
+});
+</script>
+
+</body>
+</html>

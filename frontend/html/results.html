@@ -1,0 +1,674 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoteSecure - Election Results</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            background:
+                radial-gradient(circle at 10% 15%, #ffd6e7 0, transparent 30%),
+                radial-gradient(circle at 90% 20%, #c9f4ff 0, transparent 32%),
+                radial-gradient(circle at 80% 90%, #e3d5ff 0, transparent 35%),
+                linear-gradient(135deg, #fff0f6, #e8faff, #f1eaff);
+            color: #30304d;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 25px 15px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            margin: 15px auto 30px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 2px solid #f3d9f0;
+            border-radius: 22px;
+            box-shadow: 0 12px 35px rgba(115, 80, 150, 0.15);
+        }
+
+        h1 {
+            text-align: center;
+            color: #8b4bc1;
+            font-size: 35px;
+            margin-bottom: 8px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #e05b9b;
+            margin-bottom: 28px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #51436d;
+        }
+
+        select {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 15px;
+            border: 2px solid #d8c5f0;
+            border-radius: 12px;
+            font-size: 16px;
+            background: #fff;
+            color: #30304d;
+            cursor: pointer;
+        }
+
+        select:focus {
+            outline: 2px solid #b77be5;
+            border-color: #9655cc;
+        }
+
+        button {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #a855d8, #ec72a8);
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(168, 85, 216, 0.25);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #resultsList {
+            margin-top: 25px;
+            line-height: 1.6;
+        }
+
+        .summary-card {
+            padding: 20px;
+            margin: 15px 0;
+            background: linear-gradient(135deg, #e5f7ff, #f8e8ff);
+            border: 1px solid #d8c5f0;
+            border-radius: 16px;
+            text-align: center;
+        }
+
+        .summary-card h2 {
+            color: #8b4bc1;
+            margin-bottom: 12px;
+        }
+
+        .summary-card h3 {
+            color: #e05b9b;
+        }
+
+        .election-name {
+            color: #51436d;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .candidate-card {
+            padding: 20px;
+            margin: 15px 0;
+            background: linear-gradient(135deg, #fff5fa, #f0faff);
+            border: 1px solid #ead7f5;
+            border-radius: 16px;
+            box-shadow: 0 5px 14px rgba(130, 90, 160, 0.08);
+        }
+
+        .candidate-card h3 {
+            color: #8950bd;
+        }
+
+        .candidate-card p {
+            overflow-wrap: anywhere;
+        }
+
+        .progress {
+            width: 100%;
+            height: 14px;
+            background: #e8def5;
+            border-radius: 10px;
+            margin-top: 12px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #52c9bd, #75a9ed, #d77bd5);
+            border-radius: 10px;
+            transition: width 0.4s ease;
+        }
+
+        .status {
+            text-align: center;
+            color: #d65b91;
+            font-weight: bold;
+            margin: 18px 0;
+            padding: 12px;
+            background: #fff0f6;
+            border-radius: 12px;
+        }
+
+        .note {
+            font-size: 13px;
+            color: #77718b;
+            margin-top: 20px;
+            background: #f5f0ff;
+            padding: 12px;
+            border-radius: 10px;
+        }
+
+        .error {
+            color: #b42318;
+            background: #fff0f0;
+            border: 1px solid #f3b5b5;
+            padding: 14px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 12px;
+            }
+
+            .container {
+                padding: 20px;
+                margin-top: 5px;
+            }
+
+            h1 {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<main class="container">
+
+    <h1>🗳️ VoteSecure</h1>
+    <h2>Election Results</h2>
+
+    <label for="electionId">Select Election:</label>
+
+    <select id="electionId">
+        <option value="">Loading elections...</option>
+    </select>
+
+    <button type="button" id="loadResultsBtn">
+        View Results
+    </button>
+
+    <div id="resultsList">
+        <p>Select an election to view results.</p>
+    </div>
+
+    <button type="button" id="backButton">
+        Back to Dashboard
+    </button>
+
+</main>
+
+<script>
+"use strict";
+
+const API = "http://127.0.0.1:8080";
+
+const electionSelect = document.getElementById("electionId");
+const loadButton = document.getElementById("loadResultsBtn");
+const resultsList = document.getElementById("resultsList");
+const backButton = document.getElementById("backButton");
+
+// ==========================================
+// LOAD ELECTIONS
+// ==========================================
+
+async function loadElections() {
+
+    electionSelect.innerHTML =
+        '<option value="">Loading elections...</option>';
+
+    loadButton.disabled = true;
+
+    try {
+
+        const response = await fetch(
+            API + "/api/elections",
+            { cache: "no-store" }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.message || "Unable to load elections."
+            );
+        }
+
+        const elections = Array.isArray(data)
+            ? data
+            : Array.isArray(data.elections)
+                ? data.elections
+                : [];
+
+        const uniqueElections = [
+            ...new Map(
+                elections.map(election => {
+                    const id =
+                        election.election_id ??
+                        election.electionId;
+
+                    return [String(id), election];
+                })
+            ).values()
+        ];
+
+        electionSelect.innerHTML =
+            '<option value="">Select an Election</option>';
+
+        uniqueElections.forEach(election => {
+
+            const id =
+                election.election_id ??
+                election.electionId;
+
+            const name =
+                election.election_name ??
+                election.electionName;
+
+            if (id === undefined || id === null) {
+                return;
+            }
+
+            const option = document.createElement("option");
+
+            option.value = String(id);
+
+            option.textContent =
+                "Election " + id + " - " +
+                (name || "Unnamed Election");
+
+            electionSelect.appendChild(option);
+        });
+
+        if (uniqueElections.length === 0) {
+
+            electionSelect.innerHTML =
+                '<option value="">No elections available</option>';
+
+        }
+
+    } catch (error) {
+
+        console.error("Election loading error:", error);
+
+        electionSelect.innerHTML =
+            '<option value="">Failed to load elections</option>';
+
+        showError(
+            "Cannot load elections. Please check that the backend is running."
+        );
+
+    } finally {
+
+        loadButton.disabled = false;
+    }
+}
+
+// ==========================================
+// SHOW ERROR
+// ==========================================
+
+function showError(message) {
+
+    resultsList.innerHTML = "";
+
+    const error = document.createElement("div");
+
+    error.className = "error";
+    error.textContent = message;
+
+    resultsList.appendChild(error);
+}
+
+// ==========================================
+// LOAD SELECTED ELECTION RESULTS
+// ==========================================
+
+async function loadElectionResults() {
+
+    const electionId = electionSelect.value;
+
+    if (!electionId) {
+
+        showError("Please select an election first.");
+        return;
+    }
+
+    loadButton.disabled = true;
+
+    resultsList.textContent = "Loading election results...";
+
+    try {
+
+        const response = await fetch(
+            API + "/api/results?electionId=" +
+            encodeURIComponent(electionId),
+            { cache: "no-store" }
+        );
+
+        const data = await response.json();
+
+        console.log("Selected Election ID:", electionId);
+        console.log("Results API Response:", data);
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.message || "Unable to load results."
+            );
+        }
+
+        if (!data.success ||
+            Number(data.electionId) !== Number(electionId) ||
+            !Array.isArray(data.electionResults)) {
+
+            throw new Error(
+                "The server returned invalid results for the selected election."
+            );
+        }
+
+        const results = data.electionResults;
+
+        resultsList.innerHTML = "";
+
+        // ==================================
+        // ELECTION SUMMARY
+        // ==================================
+
+        const totalVotes = Number(data.totalElectionVotes);
+
+        const safeTotalVotes = Number.isFinite(totalVotes)
+            ? totalVotes
+            : results.reduce((sum, item) =>
+                sum + (Number(item.totalVotes) || 0), 0);
+
+        const summary = document.createElement("div");
+        summary.className = "summary-card";
+
+        const heading = document.createElement("h2");
+        heading.textContent = "Election Summary";
+
+        const electionName = document.createElement("p");
+        electionName.className = "election-name";
+        electionName.textContent =
+            data.electionName || "Selected Election";
+
+        const electionStatus = document.createElement("p");
+        electionStatus.textContent =
+            "Election Status: " +
+            (data.electionStatus || "Unknown");
+
+        const total = document.createElement("h3");
+        total.textContent =
+            "Total Votes Cast: " + safeTotalVotes;
+
+        summary.append(
+            heading,
+            electionName,
+            electionStatus,
+            total
+        );
+
+        resultsList.appendChild(summary);
+
+        // ==================================
+        // NO CANDIDATES
+        // ==================================
+
+        if (results.length === 0) {
+
+            const message = document.createElement("p");
+
+            message.textContent =
+                "No candidates are registered for this election.";
+
+            resultsList.appendChild(message);
+            return;
+        }
+
+        // ==================================
+        // FIND LEADING CANDIDATES
+        // ==================================
+
+        const highestVotes = Math.max(
+            ...results.map(item =>
+                Number(item.totalVotes) || 0
+            )
+        );
+
+        const leaders = results.filter(item =>
+            highestVotes > 0 &&
+            Number(item.totalVotes) === highestVotes
+        );
+
+        const isTie = leaders.length > 1;
+
+        // ==================================
+        // LEADER STATUS
+        // ==================================
+
+        const status = document.createElement("div");
+        status.className = "status";
+
+        if (highestVotes === 0) {
+
+            status.textContent = "No votes recorded yet";
+
+        } else if (isTie) {
+
+            status.textContent =
+                "⚖️ Current Results: Tie";
+
+        } else {
+
+            status.textContent =
+                "🏆 One Candidate Currently Leading";
+        }
+
+        resultsList.appendChild(status);
+
+        // ==================================
+        // CANDIDATE CARDS
+        // ==================================
+
+        results.forEach(item => {
+
+            const card = document.createElement("div");
+            card.className = "candidate-card";
+
+            const votesCount =
+                Number(item.totalVotes) || 0;
+
+            const percentageValue =
+                Number(item.votePercentage);
+
+            const percentage = Number.isFinite(percentageValue)
+                ? percentageValue
+                : safeTotalVotes > 0
+                    ? (votesCount / safeTotalVotes) * 100
+                    : 0;
+
+            const name = document.createElement("h3");
+
+            name.textContent =
+                item.candidateName || "Unknown Candidate";
+
+            const candidateId = document.createElement("p");
+
+            candidateId.textContent =
+                "Candidate ID: " +
+                (item.candidateId ?? "Not available");
+
+            const party = document.createElement("p");
+
+            party.textContent =
+                "Party: " +
+                (item.partyName || "Independent");
+
+            const votes = document.createElement("p");
+
+            votes.textContent =
+                "Total Votes: " + votesCount;
+
+            const percentageText = document.createElement("p");
+
+            percentageText.textContent =
+                "Vote Percentage: " +
+                percentage.toFixed(2) + "%";
+
+            card.append(
+                name,
+                candidateId,
+                party,
+                votes,
+                percentageText
+            );
+
+            // LEADER / TIE
+
+            if (highestVotes > 0 &&
+                votesCount === highestVotes) {
+
+                const leader = document.createElement("h3");
+
+                leader.textContent = isTie
+                    ? "⚖️ Joint Leading Candidate"
+                    : "🏆 Leading Candidate";
+
+                card.appendChild(leader);
+            }
+
+            // PROGRESS BAR
+
+            const progress = document.createElement("div");
+            progress.className = "progress";
+
+            const bar = document.createElement("div");
+            bar.className = "progress-bar";
+
+            bar.style.width =
+                Math.max(0, Math.min(100, percentage)) + "%";
+
+            progress.appendChild(bar);
+            card.appendChild(progress);
+
+            resultsList.appendChild(card);
+        });
+
+        // ==================================
+        // WINNER INFORMATION
+        // ==================================
+
+        if (data.winnerDeclared &&
+            data.winnerCandidateName) {
+
+            const winner = document.createElement("div");
+
+            winner.className = "status";
+
+            winner.textContent =
+                "🏆 Official Winner: " +
+                data.winnerCandidateName;
+
+            resultsList.appendChild(winner);
+        }
+
+        // ==================================
+        // FINAL NOTE
+        // ==================================
+
+        const note = document.createElement("p");
+
+        note.className = "note";
+
+        note.textContent =
+            data.isFinalized
+                ? "Election results have been finalized."
+                : "These are current results. The official winner is declared only after the election ends and results are finalized.";
+
+        resultsList.appendChild(note);
+
+    } catch (error) {
+
+        console.error("Results loading error:", error);
+
+        showError(error.message);
+
+    } finally {
+
+        loadButton.disabled = false;
+    }
+}
+
+// ==========================================
+// EVENT LISTENERS
+// ==========================================
+
+loadButton.addEventListener(
+    "click",
+    loadElectionResults
+);
+
+electionSelect.addEventListener(
+    "change",
+    function () {
+        resultsList.innerHTML =
+            "<p>Click View Results to load the selected election.</p>";
+    }
+);
+
+backButton.addEventListener(
+    "click",
+    function () {
+        window.location.href = "dashboard.html";
+    }
+);
+
+// ==========================================
+// START
+// ==========================================
+
+loadElections();
+
+</script>
+
+</body>
+</html>

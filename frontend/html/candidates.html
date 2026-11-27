@@ -1,0 +1,259 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>VoteSecure - Candidates</title>
+
+    <link rel="stylesheet" href="../css/votesecure-theme.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            padding: 30px 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* MAIN CONTAINER */
+        .container {
+            width: 100%;
+            max-width: 1050px;
+            margin: 25px auto;
+            padding: 35px;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 34px;
+            margin-bottom: 25px;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        /* TABLE SCROLL WRAPPER */
+        #candidateList {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+            margin: 20px auto;
+            border-radius: 8px;
+        }
+
+        /* CANDIDATE TABLE */
+        #candidateList table {
+            width: 100%;
+            min-width: 700px;
+            border-collapse: collapse;
+            table-layout: fixed;
+            background: white;
+        }
+
+        #candidateList th,
+        #candidateList td {
+            border: 1px solid #c5c5c5;
+            padding: 15px 10px;
+            text-align: center;
+            vertical-align: middle;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
+            line-height: 1.5;
+        }
+
+        /* TABLE HEADER */
+        #candidateList th {
+            background: #263d68;
+            color: white;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        /* TABLE BODY */
+        #candidateList td {
+            color: #263d68;
+            font-size: 15px;
+        }
+
+        #candidateList tr:nth-child(even) {
+            background: #f5f7fc;
+        }
+
+        #candidateList tr:hover {
+            background: #edf3ff;
+        }
+
+        /* COLUMN WIDTHS */
+        #candidateList th:nth-child(1),
+        #candidateList td:nth-child(1) {
+            width: 12%;
+        }
+
+        #candidateList th:nth-child(2),
+        #candidateList td:nth-child(2) {
+            width: 25%;
+        }
+
+        #candidateList th:nth-child(3),
+        #candidateList td:nth-child(3) {
+            width: 20%;
+        }
+
+        #candidateList th:nth-child(4),
+        #candidateList td:nth-child(4) {
+            width: 15%;
+        }
+
+        #candidateList th:nth-child(5),
+        #candidateList td:nth-child(5) {
+            width: 28%;
+        }
+
+        /* SELECT CANDIDATE BUTTON */
+        #candidateList button {
+            display: block;
+            width: 100%;
+            max-width: 145px;
+            margin: 5px auto;
+            padding: 13px 10px;
+            border: none;
+            border-radius: 25px;
+            background: linear-gradient(135deg, #aa65df, #ff8991);
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: normal;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        #candidateList button:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        /* LOADING MESSAGE */
+        .loading {
+            text-align: center;
+            padding: 25px;
+        }
+
+        /* STATUS MESSAGE */
+        #message {
+            text-align: center;
+            margin-top: 20px;
+            margin-bottom: 20px;
+            font-size: 15px;
+            overflow-wrap: anywhere;
+        }
+
+        /* BACK BUTTON */
+        .back-button {
+            display: block;
+            width: 100%;
+            max-width: 350px;
+            margin: 30px auto 0;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 30px;
+            background: linear-gradient(135deg, #aa65df, #ff8991);
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .back-button:hover {
+            opacity: 0.9;
+        }
+
+        /* TABLET */
+        @media (max-width: 768px) {
+            body {
+                padding: 15px 10px;
+                align-items: flex-start;
+            }
+
+            .container {
+                padding: 25px 15px;
+            }
+
+            h1 {
+                font-size: 28px;
+            }
+
+            h2 {
+                font-size: 21px;
+            }
+        }
+
+        /* MOBILE */
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px 10px;
+            }
+
+            h1 {
+                font-size: 25px;
+            }
+
+            #candidateList table {
+                min-width: 650px;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <main class="container">
+
+        <h1>🗳️ VoteSecure</h1>
+
+        <h2 id="candidateHeading">
+            Choose Your Candidate
+        </h2>
+
+        <div id="candidateList">
+
+            <p class="loading">
+                Loading candidates...
+            </p>
+
+        </div>
+
+        <p id="message"></p>
+
+        <button
+            type="button"
+            class="back-button"
+            onclick="window.location.href='elections.html'">
+
+            Back to Elections
+
+        </button>
+
+    </main>
+
+    <script src="../js/candidates.js?v=32"></script>
+
+</body>
+
+</html>

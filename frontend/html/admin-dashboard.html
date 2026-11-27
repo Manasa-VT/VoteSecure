@@ -1,0 +1,249 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoteSecure - Admin Dashboard</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+
+    <style>
+        /* Main dashboard layout */
+        body.admin-dashboard-page {
+            display: block !important;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .admin-dashboard-page .container {
+            display: block !important;
+            width: 95% !important;
+            max-width: 1200px !important;
+            margin: 0 auto !important;
+            padding: 35px;
+        }
+
+        .admin-dashboard-page h2 {
+            margin: 20px 0;
+        }
+
+        /* STATISTICS - HORIZONTAL ROW */
+        .admin-dashboard-page .stats-container {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: stretch;
+            gap: 18px;
+            width: 100% !important;
+            margin: 25px 0;
+        }
+
+        .admin-dashboard-page .stat-card {
+            display: block !important;
+            flex: 1 1 0 !important;
+            width: 25% !important;
+            min-width: 0 !important;
+            padding: 25px 10px;
+            border-radius: 12px;
+            background: #172554;
+            color: white;
+            text-align: center;
+        }
+
+        .admin-dashboard-page .stat-card h3 {
+            margin-bottom: 12px;
+            color: white;
+            font-size: 16px;
+        }
+
+        .admin-dashboard-page .stat-card p {
+            font-size: 28px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .dashboard-message {
+            margin: 15px 0;
+        }
+
+        /* MANAGE SECTION */
+        .admin-dashboard-page .manage-section {
+            display: block !important;
+            margin-top: 25px;
+            padding: 25px;
+            border-radius: 12px;
+            background: #f1f5f9;
+        }
+
+        .admin-dashboard-page .manage-section h3 {
+            margin-bottom: 20px;
+            color: #172554;
+        }
+
+        /* MANAGEMENT BUTTONS - HORIZONTAL ROW */
+        .admin-dashboard-page .manage-buttons {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: stretch;
+            gap: 15px;
+            width: 100% !important;
+        }
+
+        .admin-dashboard-page .manage-buttons button {
+            display: block !important;
+            flex: 1 1 0 !important;
+            width: 25% !important;
+            min-width: 0 !important;
+            min-height: 60px;
+            margin: 0 !important;
+            padding: 12px 8px;
+            border: none;
+            border-radius: 8px;
+            background: #1d4ed8;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .admin-dashboard-page .manage-buttons button:hover {
+            background: #1e40af;
+        }
+
+        /* LOGOUT */
+        #adminLogoutBtn {
+            display: block !important;
+            width: 100% !important;
+            margin-top: 20px;
+            padding: 13px;
+            border: none;
+            border-radius: 7px;
+            background: #dc2626;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        #adminLogoutBtn:hover {
+            background: #b91c1c;
+        }
+
+        /* TABLET */
+        @media (max-width: 850px) {
+            .admin-dashboard-page .stats-container,
+            .admin-dashboard-page .manage-buttons {
+                flex-wrap: wrap !important;
+            }
+
+            .admin-dashboard-page .stat-card,
+            .admin-dashboard-page .manage-buttons button {
+                flex: 1 1 calc(50% - 15px) !important;
+                width: calc(50% - 15px) !important;
+            }
+        }
+
+        /* MOBILE */
+        @media (max-width: 500px) {
+            body.admin-dashboard-page {
+                padding: 15px 8px;
+            }
+
+            .admin-dashboard-page .container {
+                width: 100% !important;
+                padding: 20px 14px;
+            }
+
+            .admin-dashboard-page .stats-container,
+            .admin-dashboard-page .manage-buttons {
+                flex-direction: column !important;
+                flex-wrap: nowrap !important;
+            }
+
+            .admin-dashboard-page .stat-card,
+            .admin-dashboard-page .manage-buttons button {
+                flex: 1 1 auto !important;
+                width: 100% !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="admin-dashboard-page">
+
+    <main class="container">
+
+        <h1>VoteSecure</h1>
+        <p>Administrator Dashboard</p>
+
+        <h2 id="welcome">Welcome, Admin!</h2>
+
+        <h3>Dashboard Statistics</h3>
+
+        <div class="stats-container">
+
+            <div class="stat-card">
+                <h3>Total Voters</h3>
+                <p id="totalVoters">Loading...</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Total Elections</h3>
+                <p id="totalElections">Loading...</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Total Candidates</h3>
+                <p id="totalCandidates">Loading...</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Total Votes</h3>
+                <p id="totalVotes">Loading...</p>
+            </div>
+
+        </div>
+
+        <p id="statsMessage" class="dashboard-message"></p>
+
+        <section class="manage-section">
+
+            <h3>Manage Voting System</h3>
+
+            <div class="manage-buttons">
+
+                <button type="button"
+                    onclick="window.location.href='manage-elections.html'">
+                    Manage Elections
+                </button>
+
+                <button type="button"
+                    onclick="window.location.href='manage-candidates.html'">
+                    Manage Candidates
+                </button>
+
+                <button type="button"
+                    onclick="window.location.href='parties.html'">
+                    Manage Parties
+                </button>
+
+                <button type="button"
+                    onclick="window.location.href='results.html'">
+                    View Election Results
+                </button>
+
+            </div>
+
+        </section>
+
+        <button type="button" id="adminLogoutBtn">
+            Logout
+        </button>
+
+    </main>
+
+    <script src="../js/admin-dashboard.js"></script>
+
+</body>
+</html>

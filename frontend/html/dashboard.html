@@ -1,0 +1,262 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoteSecure - Dashboard</title>
+
+    <link rel="stylesheet" href="../css/votesecure-theme.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: block !important;
+            color: #34305e;
+            padding: 0 !important;
+        }
+
+        header {
+            display: flex !important;
+            flex-direction: row !important;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 7%;
+        }
+
+        header h2 {
+            color: #5141b8;
+        }
+
+        .logout {
+            width: auto !important;
+            padding: 10px 22px;
+            margin: 0 !important;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .container {
+            display: block !important;
+            width: 95% !important;
+            max-width: 1250px !important;
+            margin: 35px auto !important;
+            padding: 25px !important;
+            text-align: left !important;
+        }
+
+        .welcome {
+            margin-bottom: 35px;
+            text-align: left;
+        }
+
+        .welcome h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            color: #5141b8;
+        }
+
+        .welcome p {
+            margin-top: 8px;
+            color: #8274a5;
+        }
+
+        /* FIVE CARDS IN HORIZONTAL ROW */
+        .cards {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            justify-content: space-between;
+            align-items: stretch;
+            gap: 15px;
+            width: 100% !important;
+        }
+
+        .card {
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between;
+            align-items: center;
+            flex: 1 1 0 !important;
+            width: 20% !important;
+            min-width: 0 !important;
+            padding: 25px 12px !important;
+            border: 2px solid #e8d4ff;
+            border-radius: 15px;
+            background: #ffffff;
+            text-align: center !important;
+            box-shadow: 0 8px 22px rgba(113, 81, 160, 0.12);
+        }
+
+        .card h3 {
+            margin-bottom: 12px;
+            color: #5141b8;
+            font-size: 17px;
+        }
+
+        .card p {
+            margin-bottom: 20px;
+            min-height: 45px;
+            color: #8274a5;
+            font-size: 14px;
+        }
+
+        .card a {
+            display: inline-block !important;
+            width: 100%;
+            padding: 11px 8px;
+            border-radius: 25px;
+            background: linear-gradient(120deg, #a56de5, #e56cbb, #ff9a83);
+            color: white;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .card a:hover {
+            background: linear-gradient(120deg, #8c51d3, #d94eaa, #f47d6c);
+        }
+
+        /* TABLET */
+        @media (max-width: 1000px) {
+            .cards {
+                flex-wrap: wrap !important;
+            }
+
+            .card {
+                flex: 1 1 calc(33.33% - 15px) !important;
+                width: calc(33.33% - 15px) !important;
+            }
+        }
+
+        /* MOBILE */
+        @media (max-width: 600px) {
+            header {
+                padding: 16px 5%;
+            }
+
+            .container {
+                margin: 25px auto !important;
+                padding: 15px !important;
+            }
+
+            .welcome h1 {
+                font-size: 26px;
+            }
+
+            .cards {
+                flex-direction: column !important;
+                flex-wrap: nowrap !important;
+            }
+
+            .card {
+                flex: 1 1 auto !important;
+                width: 100% !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>🗳️ VoteSecure</h2>
+
+    <button class="logout" id="logoutButton" type="button">
+        Logout
+    </button>
+</header>
+
+<main class="container">
+
+    <section class="welcome">
+        <h1>
+            Welcome, <span id="voterName">Voter</span>!
+        </h1>
+
+        <p>
+            You have successfully logged in to your VoteSecure account.
+        </p>
+    </section>
+
+    <section class="cards">
+
+        <article class="card">
+            <h3>View Elections</h3>
+            <p>Check available elections.</p>
+            <a href="elections.html">View Elections</a>
+        </article>
+
+        <article class="card">
+            <h3>View Candidates</h3>
+            <p>Explore election candidates.</p>
+            <a href="candidates.html">View Candidates</a>
+        </article>
+
+        <article class="card">
+            <h3>Cast Your Vote</h3>
+            <p>Participate in an election.</p>
+            <a href="vote.html">Vote Now</a>
+        </article>
+
+        <article class="card">
+            <h3>Election Results</h3>
+            <p>Check election results.</p>
+            <a href="results.html">View Results</a>
+        </article>
+
+        <article class="card history-card">
+            <h3>Voting History</h3>
+            <p>View your previously recorded votes.</p>
+            <a href="voting_history.html">View Voting History</a>
+        </article>
+
+    </section>
+
+</main>
+
+<script>
+"use strict";
+
+const voterId =
+    sessionStorage.getItem("voterId") ||
+    localStorage.getItem("voterId");
+
+const fullName =
+    sessionStorage.getItem("fullName") ||
+    localStorage.getItem("fullName");
+
+if (!voterId) {
+    window.location.replace("./login.html");
+} else {
+    document.getElementById("voterName").textContent =
+        fullName || "Voter";
+}
+
+document.getElementById("logoutButton").addEventListener(
+    "click",
+    function () {
+
+        [
+            "voterId",
+            "fullName",
+            "isVerified",
+            "constituencyId"
+        ].forEach(function(key) {
+            sessionStorage.removeItem(key);
+            localStorage.removeItem(key);
+        });
+
+        window.location.replace("./login.html");
+    }
+);
+</script>
+
+</body>
+</html>

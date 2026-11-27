@@ -1,0 +1,190 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>VoteSecure - Confirm Your Vote</title>
+
+    <link rel="stylesheet" href="../css/votesecure-theme.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 25px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 850px;
+            padding: 35px;
+            background: #ffffff;
+            border: 2px solid #2563eb;
+            border-radius: 16px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 34px;
+            color: #1e3a8a;
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #1e293b;
+            margin-bottom: 25px;
+        }
+
+        .notice {
+            border: 1px solid #bfdbfe;
+            background: #eff6ff;
+            color: #1e40af;
+            padding: 18px;
+            border-radius: 10px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .info-box {
+            border: 2px solid #2563eb;
+            background: #f8fafc;
+            color: #1e293b;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            line-height: 2;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
+            min-height: 100px;
+        }
+
+        #message {
+            text-align: center;
+            margin: 18px 0;
+            min-height: 24px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+            white-space: pre-line;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px 18px;
+            border: none;
+            border-radius: 9px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+            transition: 0.2s ease;
+        }
+
+        #confirmVoteBtn {
+            background: #16a34a;
+        }
+
+        #confirmVoteBtn:hover:not(:disabled) {
+            background: #15803d;
+        }
+
+        #backBtn {
+            background: #2563eb;
+        }
+
+        #backBtn:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .footer {
+            text-align: center;
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 25px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 22px;
+            }
+
+            .buttons {
+                flex-direction: column;
+            }
+
+            h1 {
+                font-size: 28px;
+            }
+
+            h2 {
+                font-size: 21px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<main class="container">
+
+    <h1>🗳️ VoteSecure</h1>
+
+    <h2>Confirm Your Vote</h2>
+
+    <div class="notice">
+        Please carefully verify your selected candidate before submitting your vote.
+        Your vote cannot be changed after successful submission.
+    </div>
+
+    <div id="candidateInfo" class="info-box">
+        Loading candidate information...
+    </div>
+
+    <p id="message">
+        Checking election status...
+    </p>
+
+    <div class="buttons">
+
+        <button type="button" id="backBtn">
+            Back to Candidates
+        </button>
+
+        <button type="button" id="confirmVoteBtn" disabled>
+            Confirm Your Vote
+        </button>
+
+    </div>
+
+    <div class="footer">
+        VoteSecure - Secure Online Voting Management System
+    </div>
+
+</main>
+<script src="../js/vote.js?v=31"></script>
+</body>
+</html>
