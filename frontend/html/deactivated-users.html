@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>VoteSecure - Deactivated Users</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+
+    <style>
+        body {
+            display: block !important;
+            min-height: 100vh;
+            padding: 30px 15px;
+        }
+
+        .container {
+            display: block !important;
+            width: 95% !important;
+            max-width: 1200px !important;
+            margin: 25px auto !important;
+            padding: 30px !important;
+        }
+
+        h1, h2 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #5141b8;
+        }
+
+        h2 {
+            color: #e05a9c;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            margin-top: 25px;
+        }
+
+        table {
+            width: 100%;
+            min-width: 850px;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 13px 12px;
+            border: 1px solid #e2e8f0;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        th {
+            background: #172554;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background: #f8fafc;
+        }
+
+        .deactivated-status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: #fee2e2;
+            color: #991b1b;
+            font-weight: bold;
+        }
+
+        #message {
+            text-align: center;
+            margin: 20px 0;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .back-btn, .refresh-btn {
+            display: inline-block;
+            padding: 12px 22px;
+            margin: 10px 5px;
+            border: none;
+            border-radius: 25px;
+            background: #1d4ed8;
+            color: white;
+            font-weight: bold;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .back-btn {
+            background: #64748b;
+        }
+
+        .button-area {
+            text-align: center;
+            margin-top: 25px;
+        }
+
+        .count {
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #5141b8;
+        }
+
+        @media(max-width: 600px) {
+            .container {
+                width: 100% !important;
+                padding: 18px 10px !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="container">
+
+        <h1>🗳️ VoteSecure</h1>
+
+        <h2>Deactivated Users</h2>
+
+        <p class="count" id="totalCount">
+            Loading...
+        </p>
+
+        <p id="message">
+            Loading deactivated voter accounts...
+        </p>
+
+        <div class="table-wrapper">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Voter ID</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Constituency ID</th>
+                        <th>Registration Date</th>
+                        <th>Account Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="deactivatedUsersList">
+                    <tr>
+                        <td colspan="6">
+                            Loading deactivated users...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+        <div class="button-area">
+
+            <button
+                type="button"
+                class="refresh-btn"
+                id="refreshBtn">
+                Refresh
+            </button>
+
+            <a href="admin-dashboard.html" class="back-btn">
+                Back to Dashboard
+            </a>
+
+        </div>
+
+    </main>
+
+    <script src="../js/deactivated-users.js"></script>
+
+</body>
+</html>

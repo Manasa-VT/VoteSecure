@@ -5,7 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VoteSecure - Admin Login</title>
-    <link rel="stylesheet" href="css/style.css">
+
+    <!-- Correct CSS path -->
+    <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
     <main class="container">
@@ -15,20 +17,31 @@
         <h2>Admin Login</h2>
 
         <form id="adminLoginForm">
-            <input type="email" id="email"
-                   placeholder="Admin Email" required>
+            <input
+                type="email"
+                id="email"
+                placeholder="Admin Email"
+                required
+            >
 
-            <input type="password" id="password"
-                   placeholder="Admin Password" required>
+            <input
+                type="password"
+                id="password"
+                placeholder="Admin Password"
+                required
+            >
 
             <button type="submit">Admin Login</button>
         </form>
 
         <p id="message"></p>
 
-        <p><a href="index.html">Voter Registration</a></p>
+        <p>
+            <a href="index.html">Voter Registration</a>
+        </p>
     </main>
 
-    <script src="js/admin.js"></script>
+    <!-- Correct JavaScript path -->
+    <script src="../js/admin.js"></script>
 </body>
 </html>

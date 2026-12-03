@@ -5,6 +5,7 @@
 #include <string>
 #include <array>
 #include <stdexcept>
+#include <cstdlib>
 
 #include <drogon/drogon.h>
 
@@ -193,12 +194,15 @@ HttpResponsePtr createErrorResponse(
     return httpResponse;
 }
 
+
 // ==========================================
 // MAIN APPLICATION
 // ==========================================
 
 int main()
 {
+    const char* portEnv = std::getenv("PORT");
+    int port = portEnv ? std::stoi(portEnv) : 8080;
     auto& application = drogon::app();
 
     // Load configuration before registering routes.
@@ -1286,12 +1290,16 @@ application.registerHandler(
     // START SERVER
     // ======================================
 
+    // ==========================================
+    // START SERVER
+    // ==========================================
+
     std::cout << "VoteSecure Backend Started!" << std::endl;
-    std::cout << "Server: http://127.0.0.1:8080"
-              << std::endl;
+    std::cout << "Server running on port: "
+              << port << std::endl;
 
     application
-        .addListener("127.0.0.1", 8080)
+        .addListener("0.0.0.0", port)
         .setThreadNum(4)
         .run();
 

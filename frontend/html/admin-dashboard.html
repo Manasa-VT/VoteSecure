@@ -9,7 +9,6 @@
     <link rel="stylesheet" href="../css/style.css">
 
     <style>
-        /* Main dashboard layout */
         body.admin-dashboard-page {
             display: block !important;
             min-height: 100vh;
@@ -28,7 +27,7 @@
             margin: 20px 0;
         }
 
-        /* STATISTICS - HORIZONTAL ROW */
+        /* DASHBOARD STATISTICS */
         .admin-dashboard-page .stats-container {
             display: flex !important;
             flex-direction: row !important;
@@ -81,11 +80,11 @@
             color: #172554;
         }
 
-        /* MANAGEMENT BUTTONS - HORIZONTAL ROW */
+        /* SIX MANAGEMENT BUTTONS */
         .admin-dashboard-page .manage-buttons {
             display: flex !important;
             flex-direction: row !important;
-            flex-wrap: nowrap !important;
+            flex-wrap: wrap !important;
             align-items: stretch;
             gap: 15px;
             width: 100% !important;
@@ -93,9 +92,9 @@
 
         .admin-dashboard-page .manage-buttons button {
             display: block !important;
-            flex: 1 1 0 !important;
-            width: 25% !important;
-            min-width: 0 !important;
+            flex: 1 1 calc(33.333% - 15px) !important;
+            width: calc(33.333% - 15px) !important;
+            min-width: 180px;
             min-height: 60px;
             margin: 0 !important;
             padding: 12px 8px;
@@ -110,6 +109,15 @@
 
         .admin-dashboard-page .manage-buttons button:hover {
             background: #1e40af;
+        }
+
+        /* DEACTIVATED USERS BUTTON */
+        .admin-dashboard-page .manage-buttons .deactivated-btn {
+            background: #475569;
+        }
+
+        .admin-dashboard-page .manage-buttons .deactivated-btn:hover {
+            background: #334155;
         }
 
         /* LOGOUT */
@@ -132,12 +140,15 @@
 
         /* TABLET */
         @media (max-width: 850px) {
-            .admin-dashboard-page .stats-container,
-            .admin-dashboard-page .manage-buttons {
+            .admin-dashboard-page .stats-container {
                 flex-wrap: wrap !important;
             }
 
-            .admin-dashboard-page .stat-card,
+            .admin-dashboard-page .stat-card {
+                flex: 1 1 calc(50% - 15px) !important;
+                width: calc(50% - 15px) !important;
+            }
+
             .admin-dashboard-page .manage-buttons button {
                 flex: 1 1 calc(50% - 15px) !important;
                 width: calc(50% - 15px) !important;
@@ -165,6 +176,7 @@
             .admin-dashboard-page .manage-buttons button {
                 flex: 1 1 auto !important;
                 width: 100% !important;
+                min-width: 0 !important;
             }
         }
     </style>
@@ -231,6 +243,18 @@
                 <button type="button"
                     onclick="window.location.href='results.html'">
                     View Election Results
+                </button>
+
+                <button type="button"
+                    onclick="window.location.href='all-voters.html'">
+                    All Voter Details
+                </button>
+
+                <!-- NEW BUTTON -->
+                <button type="button"
+                    class="deactivated-btn"
+                    onclick="window.location.href='deactivated-users.html'">
+                    Deactivated Users
                 </button>
 
             </div>

@@ -1,0 +1,442 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoteSecure - All Voter Details</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            padding: 35px 20px;
+            background: linear-gradient(135deg, #dbeafe, #fce7f3, #e0f2fe);
+            color: #1e293b;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .page-header h1 {
+            font-size: 32px;
+            margin-bottom: 8px;
+            color: #1e3a8a;
+        }
+
+        .page-header p {
+            color: #475569;
+            font-size: 15px;
+        }
+
+        .voters-container {
+            width: 100%;
+            max-width: 1250px;
+            margin: 0 auto;
+            padding: 30px;
+            background: #ffffff;
+            color: #172554;
+            border-radius: 16px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+            overflow-x: auto;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .total-box {
+            font-size: 17px;
+            font-weight: bold;
+            color: #172554;
+            background: #eff6ff;
+            padding: 12px 18px;
+            border-radius: 8px;
+        }
+
+        .total-box span {
+            color: #2563eb;
+            font-size: 20px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 7px;
+            background: #1d4ed8;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #1e40af;
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .back-button {
+            background: #475569;
+        }
+
+        .back-button:hover {
+            background: #334155;
+        }
+
+        #message {
+            text-align: center;
+            padding: 15px;
+            margin-bottom: 15px;
+            color: #334155;
+            font-size: 14px;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            min-width: 850px;
+            border-collapse: collapse;
+            background: #ffffff;
+        }
+
+        th {
+            padding: 15px 12px;
+            background: #172554;
+            color: #ffffff;
+            text-align: left;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #1e293b;
+            font-size: 14px;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f1f5f9;
+        }
+
+        tbody tr:hover {
+            background: #dbeafe;
+        }
+
+        .verified {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        .not-verified {
+            color: #dc2626;
+            font-weight: bold;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 25px;
+            color: #475569;
+            font-size: 13px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 20px 10px;
+            }
+
+            .voters-container {
+                padding: 18px;
+            }
+
+            .page-header h1 {
+                font-size: 25px;
+            }
+
+            .top-bar {
+                align-items: stretch;
+            }
+
+            .button-group {
+                width: 100%;
+            }
+
+            .button-group button {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="page-header">
+        <h1>VoteSecure</h1>
+        <p>Administrator Portal | Voter Management</p>
+    </header>
+
+    <main class="voters-container">
+
+        <div class="top-bar">
+
+            <div class="total-box">
+                Total Registered Voters:
+                <span id="totalVoters">0</span>
+            </div>
+
+            <div class="button-group">
+
+                <button type="button" id="refreshBtn" onclick="loadVoters()">
+                    Refresh Records
+                </button>
+
+                <button type="button"
+                        class="back-button"
+                        onclick="window.location.href='admin-dashboard.html'">
+                    Back to Dashboard
+                </button>
+
+            </div>
+        </div>
+
+        <p id="message">Loading voter records...</p>
+
+        <div class="table-wrapper">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Voter ID</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Constituency ID</th>
+                        <th>Verification Status</th>
+                        <th>Registration Date</th>
+                    </tr>
+                </thead>
+
+                <tbody id="votersTableBody"></tbody>
+            </table>
+
+        </div>
+
+    </main>
+
+    <footer class="footer">
+        VoteSecure - Secure Digital Voting System
+    </footer>
+
+    <script>
+        "use strict";
+
+        // ==========================================
+        // API CONFIGURATION
+        // ==========================================
+
+        const API = "http://127.0.0.1:8080";
+
+        // ==========================================
+        // ADMIN SESSION
+        // ==========================================
+
+        function getAdminToken() {
+            return sessionStorage.getItem("adminToken") ||
+                   localStorage.getItem("adminToken") ||
+                   "";
+        }
+
+        function checkAdminSession() {
+
+            const adminId = sessionStorage.getItem("adminId");
+            const token = getAdminToken();
+
+            if (!adminId || !token) {
+                alert("Admin session expired. Please login again.");
+                window.location.replace("admin.html");
+                return false;
+            }
+
+            return true;
+        }
+
+        // ==========================================
+        // LOAD ALL VOTERS
+        // ==========================================
+
+        async function loadVoters() {
+
+            const message = document.getElementById("message");
+            const tableBody = document.getElementById("votersTableBody");
+            const totalVoters = document.getElementById("totalVoters");
+            const refreshBtn = document.getElementById("refreshBtn");
+
+            if (!checkAdminSession()) {
+                return;
+            }
+
+            const token = getAdminToken();
+
+            message.textContent = "Loading voter records...";
+            tableBody.innerHTML = "";
+            totalVoters.textContent = "0";
+
+            refreshBtn.disabled = true;
+            refreshBtn.textContent = "Loading...";
+
+            try {
+
+                const response = await fetch(
+                    API + "/api/admin/voters",
+                    {
+                        method: "GET",
+                        headers: {
+                            "Authorization": "Bearer " + token,
+                            "Accept": "application/json"
+                        },
+                        cache: "no-store"
+                    }
+                );
+
+                const data = await response.json();
+
+                if (response.status === 401 || response.status === 403) {
+
+                    sessionStorage.removeItem("adminToken");
+                    sessionStorage.removeItem("adminId");
+
+                    localStorage.removeItem("adminToken");
+
+                    alert("Admin session is invalid. Please login again.");
+                    window.location.replace("admin.html");
+                    return;
+                }
+
+                if (!response.ok || data.success !== true) {
+                    throw new Error(
+                        data.message || "Unable to load voter records."
+                    );
+                }
+
+                const voters = Array.isArray(data.voters)
+                    ? data.voters
+                    : [];
+
+                totalVoters.textContent =
+                    data.totalVoters ?? voters.length;
+
+                if (voters.length === 0) {
+                    message.textContent = "No registered voters found.";
+                    return;
+                }
+
+                // ==================================
+                // DISPLAY VOTER INFORMATION
+                // ==================================
+
+                voters.forEach(voter => {
+
+                    const row = document.createElement("tr");
+
+                    const values = [
+                        voter.voterId,
+                        voter.fullName,
+                        voter.email,
+                        voter.constituencyId,
+                        voter.isVerified ? "Verified" : "Not Verified",
+                        voter.createdAt
+                    ];
+
+                    values.forEach((value, index) => {
+
+                        const cell = document.createElement("td");
+
+                        cell.textContent =
+                            value === null ||
+                            value === undefined ||
+                            value === ""
+                                ? "Not Available"
+                                : String(value);
+
+                        if (index === 4) {
+                            cell.className = voter.isVerified
+                                ? "verified"
+                                : "not-verified";
+                        }
+
+                        row.appendChild(cell);
+
+                    });
+
+                    tableBody.appendChild(row);
+
+                });
+
+                message.textContent =
+                    "Voter records loaded successfully. Total: " +
+                    voters.length;
+
+            } catch (error) {
+
+                console.error("Voter loading error:", error);
+
+                message.textContent =
+                    error.message ||
+                    "Something went wrong while loading voter records.";
+
+            } finally {
+
+                refreshBtn.disabled = false;
+                refreshBtn.textContent = "Refresh Records";
+
+            }
+        }
+
+        // ==========================================
+        // PAGE INITIALIZATION
+        // ==========================================
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            if (checkAdminSession()) {
+                loadVoters();
+            }
+
+        });
+
+    </script>
+
+</body>
+</html>

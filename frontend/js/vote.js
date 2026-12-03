@@ -1,19 +1,21 @@
 
 "use strict";
 
+// ==========================================
+// VOTESECURE - SECURE VOTING JAVASCRIPT
+// ==========================================
+
 const API = "http://127.0.0.1:8080";
 
-document.addEventListener("DOMContentLoaded", initializeVoting);
+let candidateId = null;
+let electionId = null;
+let voterToken = null;
 
-let candidateId;
-let electionId;
-let voterId;
-let constituencyId;
-
-let candidateInfo;
-let message;
-let confirmButton;
-let backButton;
+let candidateInfo = null;
+let voterInfo = null;
+let message = null;
+let confirmButton = null;
+let backButton = null;
 
 let electionActive = false;
 let voteInProgress = false;
@@ -21,20 +23,50 @@ let voteSubmitted = false;
 
 
 // ==========================================
+// PAGE INITIALIZATION
+// ==========================================
+
+document.addEventListener("DOMContentLoaded", initializeVoting);
+
+
+// ==========================================
 // READ VALUES FROM URL OR STORAGE
 // ==========================================
 
 function readValue(urlKey, storageKey) {
-
     const params = new URLSearchParams(window.location.search);
     const urlValue = params.get(urlKey);
 
-    if (urlValue && urlValue !== "null") {
+    if (urlValue && urlValue !== "null" &&
+        urlValue !== "undefined") {
         return urlValue.trim();
     }
 
-    return sessionStorage.getItem(storageKey) ||
-           localStorage.getItem(storageKey);
+    const sessionValue = sessionStorage.getItem(storageKey);
+
+    if (sessionValue && sessionValue !== "null" &&
+        sessionValue !== "undefined") {
+        return sessionValue.trim();
+    }
+
+    const localValue = localStorage.getItem(storageKey);
+
+    if (localValue && localValue !== "null" &&
+        localValue !== "undefined") {
+        return localValue.trim();
+    }
+
+    return null;
+}
+
+
+// ==========================================
+// GET STORED VALUE
+// ==========================================
+
+function getStoredValue(key) {
+    return sessionStorage.getItem(key) ||
+           localStorage.getItem(key);
 }
 
 
@@ -43,9 +75,9 @@ function readValue(urlKey, storageKey) {
 // ==========================================
 
 function validId(value) {
-
     return value !== null &&
-           /^[1-9]\d*$/.test(String(value).trim());
+        value !== undefined &&
+        /^[1-9]\d*$/.test(String(value).trim());
 }
 
 
@@ -53,10 +85,68 @@ function validId(value) {
 // DISPLAY MESSAGE
 // ==========================================
 
-function showMessage(text, color = "red") {
+function showMessage(text, color = "#dc2626") {
+    if (!message) return;
 
     message.textContent = text;
     message.style.color = color;
+}
+
+
+// ==========================================
+// READ JSON RESPONSE
+// ==========================================
+
+async function readJson(response) {
+    const responseText = await response.text();
+
+    try {
+        return responseText ? JSON.parse(responseText) : {};
+    } catch {
+        throw new Error("Server returned an invalid response.");
+    }
+}
+
+
+// ==========================================
+// DISPLAY VOTER INFORMATION
+// ==========================================
+
+function displayVoterInformation(data) {
+    if (!voterInfo) return;
+
+    voterInfo.textContent =
+        "Voter Name: " + (data.voterName || "Not available") +
+        "\nVoter ID: " + (data.voterId || "Not available") +
+        "\nDistrict: " + (data.districtName || "Not available") +
+        "\nConstituency: " +
+        (data.constituencyName || "Not available") +
+        "\nElection: " + (data.electionName || "Not available") +
+        "\nElection ID: " + (data.electionId || electionId);
+}
+
+
+// ==========================================
+// HANDLE EXPIRED SESSION
+// ==========================================
+
+function handleExpiredSession() {
+    sessionStorage.removeItem("voterToken");
+    localStorage.removeItem("voterToken");
+
+    electionActive = false;
+
+    if (confirmButton) {
+        confirmButton.disabled = true;
+    }
+
+    showMessage(
+        "Your voter session is invalid or expired. Please login again."
+    );
+
+    setTimeout(() => {
+        window.location.replace("./login.html");
+    }, 1500);
 }
 
 
@@ -65,89 +155,108 @@ function showMessage(text, color = "red") {
 // ==========================================
 
 async function initializeVoting() {
-
     candidateInfo = document.getElementById("candidateInfo");
+    voterInfo = document.getElementById("voterInfo");
     message = document.getElementById("message");
     confirmButton = document.getElementById("confirmVoteBtn");
     backButton = document.getElementById("backBtn");
 
-    if (!candidateInfo || !message ||
+    if (!candidateInfo || !voterInfo || !message ||
         !confirmButton || !backButton) {
-
-        alert("Check the element IDs in vote.html.");
+        alert("Required elements are missing in vote.html.");
         return;
     }
 
     confirmButton.disabled = true;
 
+    voterInfo.textContent = "Loading voter information...";
+    candidateInfo.textContent = "Loading candidate information...";
+
+    voterToken = getStoredValue("voterToken");
+
+    if (!voterToken) {
+        voterInfo.textContent = "Voter information is unavailable.";
+        candidateInfo.textContent = "Your voter session is missing.";
+
+        showMessage("Please login again.");
+
+        setTimeout(() => {
+            window.location.replace("./login.html");
+        }, 1500);
+
+        return;
+    }
+
     // BACK BUTTON
-    backButton.addEventListener("click", function (event) {
 
-        event.preventDefault();
-
+    backButton.addEventListener("click", function () {
         const savedElectionId =
             electionId ||
             sessionStorage.getItem("selectedElectionId") ||
             localStorage.getItem("selectedElectionId");
 
         if (validId(savedElectionId)) {
-
             window.location.href =
                 "candidates.html?electionId=" +
                 encodeURIComponent(savedElectionId);
-
         } else {
-
             window.location.href = "elections.html";
         }
     });
 
-    // READ DETAILS
-    candidateId = readValue("candidateId", "selectedCandidateId");
-    electionId = readValue("electionId", "selectedElectionId");
-    voterId = readValue("voterId", "voterId");
-    constituencyId = readValue(
-        "constituencyId",
-        "selectedConstituencyId"
+    // READ SELECTED CANDIDATE
+
+    candidateId = readValue(
+        "candidateId",
+        "selectedCandidateId"
+    );
+
+    electionId = readValue(
+        "electionId",
+        "selectedElectionId"
     );
 
     const candidateName = readValue(
-        "candidateName", "selectedCandidateName"
+        "candidateName",
+        "selectedCandidateName"
     );
 
     const partyName = readValue(
-        "partyName", "selectedPartyName"
+        "partyName",
+        "selectedPartyName"
     );
 
     const partySymbol = readValue(
-        "partySymbol", "selectedPartySymbol"
+        "partySymbol",
+        "selectedPartySymbol"
     );
 
     const constituencyName = readValue(
-        "constituencyName", "selectedConstituencyName"
+        "constituencyName",
+        "selectedConstituencyName"
     );
 
     console.log("Candidate ID:", candidateId);
     console.log("Election ID:", electionId);
-    console.log("Voter ID:", voterId);
-    console.log("Constituency ID:", constituencyId);
 
-    // VALIDATE DETAILS
-    if (!validId(candidateId) ||
-        !validId(electionId) ||
-        !validId(voterId)) {
+    // VALIDATE IDS
 
+    if (!validId(candidateId) || !validId(electionId)) {
         candidateInfo.textContent =
-            "Candidate, voter or election information is missing.";
+            "Candidate or election information is missing.";
+
+        voterInfo.textContent =
+            "Unable to verify voter information.";
 
         showMessage(
-            "Please return and select your candidate again."
+            "Return to the candidates page and select a candidate again."
         );
 
         return;
     }
 
-    // DISPLAY CANDIDATE
+    // DISPLAY CANDIDATE DETAILS
+
     candidateInfo.textContent =
         "Candidate Name: " + (candidateName || "Not available") +
         "\nParty: " + (partyName || "Not available") +
@@ -155,94 +264,137 @@ async function initializeVoting() {
         "\nCandidate ID: " + candidateId +
         "\nElection ID: " + electionId +
         "\nConstituency: " +
-        (constituencyName || constituencyId || "Not available");
+        (constituencyName || "Not available");
 
     confirmButton.addEventListener("click", submitVote);
 
-    // CHECK ELECTION
-    showMessage("Checking election status...", "#2563eb");
+    // USE BACKEND ELIGIBILITY AS THE AUTHORITATIVE CHECK.
+    // Do not block using a separate election-list lookup.
 
-    electionActive = await checkElectionStatus();
+    showMessage("Verifying your voter details and election...", "#2563eb");
 
-    if (electionActive) {
+    const eligible = await checkVoterEligibility();
 
-        confirmButton.disabled = false;
-
-        showMessage(
-            "Election is ACTIVE. Verify your candidate before voting.",
-            "green"
-        );
-
-    } else {
-
+    if (!eligible) {
+        electionActive = false;
         confirmButton.disabled = true;
+        return;
     }
+
+    electionActive = true;
+    confirmButton.disabled = false;
+
+    showMessage(
+        "You are eligible to vote. Please verify your candidate.",
+        "#15803d"
+    );
 }
 
 
 // ==========================================
-// CHECK ELECTION STATUS
+// CHECK VOTER ELIGIBILITY
+// GET /api/voters/eligibility
 // ==========================================
 
-async function checkElectionStatus() {
-
+async function checkVoterEligibility() {
     try {
-
         const response = await fetch(
-            API + "/api/elections",
+            API + "/api/voters/eligibility?electionId=" +
+            encodeURIComponent(electionId),
             {
                 method: "GET",
                 headers: {
+                    "Authorization": "Bearer " + voterToken,
                     "Accept": "application/json"
                 },
                 cache: "no-store"
             }
         );
 
-        const data = await response.json();
+        const data = await readJson(response);
 
-        if (!response.ok) {
-            throw new Error(
-                data.message || "Unable to check election."
-            );
-        }
+        console.log("Eligibility response:", data);
 
-        const elections = Array.isArray(data)
-            ? data
-            : data.elections || data.data || [];
-
-        const election = elections.find(item =>
-            String(
-                item.election_id ??
-                item.electionId ??
-                item.id
-            ) === String(electionId)
-        );
-
-        if (!election) {
-
-            showMessage("Selected election was not found.");
+        if (response.status === 401) {
+            handleExpiredSession();
             return false;
         }
 
-        const status = String(
-            election.status ||
-            election.election_status ||
-            ""
-        ).trim().toUpperCase();
+        // Display voter details whenever the backend provides them.
 
-        if (status !== "ACTIVE") {
+        if (data.voterId !== undefined) {
+            displayVoterInformation(data);
+        }
 
-            showMessage("Election is not active. Status: " + status);
+        if (!response.ok) {
+            if (response.status === 403) {
+                showMessage(
+                    data.message || "You are not eligible to vote."
+                );
+                return false;
+            }
+
+            throw new Error(
+                data.message || "Eligibility verification failed."
+            );
+        }
+
+        // CHECK ALREADY VOTED
+
+        const alreadyVoted =
+            data.alreadyVoted === true ||
+            data.alreadyVoted === 1 ||
+            data.alreadyVoted === "1" ||
+            data.already_voted === true ||
+            data.already_voted === 1 ||
+            data.already_voted === "1";
+
+        if (alreadyVoted) {
+            voteSubmitted = true;
+            electionActive = false;
+
+            confirmButton.disabled = true;
+            confirmButton.textContent = "Already Voted";
+
+            showMessage(
+                "You have already voted in this election. You cannot vote again.",
+                "#b45309"
+            );
+
+            return false;
+        }
+
+        // CHECK ELECTION ID
+
+        if (
+            data.electionId !== undefined &&
+            String(data.electionId) !== String(electionId)
+        ) {
+            showMessage(
+                "The server returned a different election. Please select the candidate again."
+            );
+
+            return false;
+        }
+
+        // CHECK ELIGIBILITY
+
+        if (data.eligible !== true) {
+            showMessage(
+                data.message || "You are not eligible to vote."
+            );
+
             return false;
         }
 
         return true;
 
     } catch (error) {
+        console.error("Eligibility error:", error);
 
-        showMessage("Election check failed: " + error.message);
-        console.error(error);
+        showMessage(
+            "Eligibility check failed: " + error.message
+        );
 
         return false;
     }
@@ -250,26 +402,24 @@ async function checkElectionStatus() {
 
 
 // ==========================================
-// SUBMIT VOTE
+// SUBMIT SECURE VOTE
+// POST /api/votes/cast
 // ==========================================
 
 async function submitVote() {
-
     if (voteInProgress || voteSubmitted) {
         return;
     }
 
     if (!electionActive) {
-
-        showMessage("Election is not active.");
+        showMessage(
+            "You are not currently eligible to submit a vote."
+        );
         return;
     }
 
-    if (!validId(candidateId) ||
-        !validId(electionId) ||
-        !validId(voterId)) {
-
-        showMessage("Invalid voting information.");
+    if (!validId(candidateId) || !validId(electionId)) {
+        showMessage("Invalid candidate or election information.");
         return;
     }
 
@@ -278,78 +428,95 @@ async function submitVote() {
         "You cannot change it afterwards."
     );
 
-    if (!confirmed) {
-        return;
-    }
+    if (!confirmed) return;
 
     voteInProgress = true;
     confirmButton.disabled = true;
 
-    showMessage("Submitting your vote...", "#2563eb");
+    showMessage("Rechecking your eligibility...", "#2563eb");
 
     try {
+        // RECHECK ELIGIBILITY BEFORE SUBMISSION
+
+        const eligible = await checkVoterEligibility();
+
+        if (!eligible) {
+            electionActive = false;
+            confirmButton.disabled = true;
+            return;
+        }
+
+        showMessage("Submitting your vote...", "#2563eb");
+
+        // SUBMIT VOTE
 
         const response = await fetch(
             API + "/api/votes/cast",
             {
                 method: "POST",
-
                 headers: {
                     "Content-Type": "application/json",
-                    "Accept": "application/json"
+                    "Accept": "application/json",
+                    "Authorization": "Bearer " + voterToken
                 },
-
                 body: JSON.stringify({
-                    voterId: Number(voterId),
                     electionId: Number(electionId),
                     candidateId: Number(candidateId)
                 })
             }
         );
 
-        const data = await response.json();
+        const data = await readJson(response);
 
-        // ==================================
-        // SUCCESSFUL VOTE
-        // ==================================
+        console.log("Vote submission response:", data);
+
+        // SUCCESS
 
         if (response.ok && data.success === true) {
-
             voteSubmitted = true;
+            electionActive = false;
 
             showMessage(
                 "Your vote has been recorded successfully!",
-                "green"
+                "#15803d"
             );
 
             candidateInfo.textContent +=
                 "\n\nVote Status: SUCCESSFULLY RECORDED";
 
-            confirmButton.textContent = "Vote Submitted Successfully";
+            confirmButton.textContent =
+                "Vote Submitted Successfully";
+
+            confirmButton.disabled = true;
 
             clearSelectedCandidate();
 
             return;
         }
 
-        // ==================================
-        // DUPLICATE VOTE / CONFLICT
-        // ==================================
+        // DUPLICATE VOTE
 
         if (response.status === 409) {
-
             voteSubmitted = true;
+            electionActive = false;
 
             showMessage(
-                "A vote has already been recorded for this voter " +
-                "in this election, or the voting request is not eligible. " +
-                "Do not submit again. Please check your recorded vote.",
+                data.message ||
+                "You have already voted in this election.",
                 "#b45309"
             );
 
-            confirmButton.textContent = "Voting Already Attempted";
+            confirmButton.textContent = "Already Voted";
             confirmButton.disabled = true;
 
+            return;
+        }
+
+        // EXPIRED SESSION
+
+        if (response.status === 401 ||
+            response.status === 403) {
+            handleExpiredSession();
             return;
         }
 
@@ -360,19 +527,21 @@ async function submitVote() {
         );
 
     } catch (error) {
-
         console.error("Voting error:", error);
 
         showMessage(
-            "Unable to confirm the vote result. Please check your recorded vote before trying again.",
+            error.message +
+            " Please check your voting history before trying again.",
             "#b45309"
         );
 
-        confirmButton.disabled = true;
-
     } finally {
-
         voteInProgress = false;
+
+        if (!voteSubmitted &&
+            getStoredValue("voterToken")) {
+            confirmButton.disabled = !electionActive;
+        }
     }
 }
 
@@ -382,18 +551,17 @@ async function submitVote() {
 // ==========================================
 
 function clearSelectedCandidate() {
-
-    [
+    const keys = [
         "selectedCandidateId",
         "selectedCandidateName",
         "selectedPartyName",
         "selectedPartySymbol",
         "selectedConstituencyId",
         "selectedConstituencyName"
-    ].forEach(key => {
+    ];
 
+    keys.forEach(key => {
         sessionStorage.removeItem(key);
         localStorage.removeItem(key);
-
     });
 }

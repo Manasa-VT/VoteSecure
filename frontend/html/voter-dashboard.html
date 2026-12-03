@@ -2,503 +2,299 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VoteSecure - Voter Dashboard</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoteSecure - Dashboard</title>
 
-<style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: "Segoe UI", Arial, sans-serif;
-}
+    <link rel="stylesheet" href="../css/votesecure-theme.css">
 
-body {
-    min-height: 100vh;
-    background: linear-gradient(135deg, #07152e, #102d59, #164e83);
-    color: white;
-    padding: 30px;
-}
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
 
-.container {
-    max-width: 1100px;
-    margin: auto;
-}
+        body {
+            min-height: 100vh;
+            display: block !important;
+            color: #51416f;
+            padding: 0 !important;
+            background: linear-gradient(135deg, #dff3ff, #fce4f1, #e8e4ff) !important;
+        }
 
-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 15px;
-    margin-bottom: 30px;
-}
+        header {
+            display: flex !important;
+            flex-direction: row !important;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 7%;
+            background: linear-gradient(90deg, #b9e5ff, #f8d8eb);
+            box-shadow: 0 4px 15px rgba(100, 80, 140, 0.12);
+        }
 
-h1 { color: #60c8ff; }
+        header h2 {
+            color: #5141b8;
+        }
 
-button {
-    border: none;
-    padding: 11px 20px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: bold;
-}
+        .logout {
+            width: auto !important;
+            padding: 10px 22px;
+            margin: 0 !important;
+            cursor: pointer;
+            font-weight: bold;
+        }
 
-button:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
-}
+        .container {
+            display: block !important;
+            width: 95% !important;
+            max-width: 1250px !important;
+            margin: 35px auto !important;
+            padding: 25px !important;
+            text-align: left !important;
+            background: rgba(255, 255, 255, 0.45);
+            border-radius: 20px;
+        }
 
-.logout {
-    background: #ef4444;
-    color: white;
-}
+        .welcome {
+            margin-bottom: 35px;
+            text-align: left;
+        }
 
-.header-buttons {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-}
+        .welcome h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            color: #5141b8;
+        }
 
-.welcome, .section, .history-section {
-    background: rgba(255,255,255,0.09);
-    border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 14px;
-    padding: 25px;
-    margin-bottom: 25px;
-}
+        .welcome p {
+            margin-top: 8px;
+            color: #8274a5;
+        }
 
-.welcome h2 { margin-bottom: 10px; }
-.welcome p { margin: 8px 0; }
+        .cards {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            justify-content: space-between;
+            align-items: stretch;
+            gap: 15px;
+            width: 100% !important;
+        }
 
-.verified {
-    color: #4ade80;
-    font-weight: bold;
-}
+        .card {
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between;
+            align-items: center;
+            flex: 1 1 0 !important;
+            width: 20% !important;
+            min-width: 0 !important;
+            padding: 25px 12px !important;
+            border: 2px solid #e8c9ed;
+            border-radius: 15px;
+            background: linear-gradient(145deg, #ffffff, #fceaf5);
+            text-align: center !important;
+            box-shadow: 0 8px 22px rgba(113, 81, 160, 0.12);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
 
-h2 {
-    color: #60c8ff;
-    margin-bottom: 18px;
-}
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(113, 81, 160, 0.18);
+        }
 
-.history-section {
-    border: 1px solid #0ea5e9;
-}
+        .card h3 {
+            margin-bottom: 12px;
+            color: #5141b8;
+            font-size: 17px;
+        }
 
-.history-section p {
-    margin-bottom: 15px;
-    color: #dbeafe;
-}
+        .card p {
+            margin-bottom: 20px;
+            min-height: 45px;
+            color: #8274a5;
+            font-size: 14px;
+        }
 
-.history-button {
-    background: #0ea5e9;
-    color: white;
-    padding: 13px 25px;
-    font-size: 15px;
-}
+        .card a {
+            display: inline-block !important;
+            width: 100%;
+            padding: 11px 8px;
+            border-radius: 25px;
+            background: linear-gradient(120deg, #8bcfff, #d99be9, #f39bc5);
+            color: white;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: bold;
+            text-align: center;
+        }
 
-.history-button:hover { background: #0284c7; }
+        .card a:hover {
+            background: linear-gradient(120deg, #69baf2, #c17bdc, #e87eae);
+        }
 
-.election-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 18px;
-}
+        @media (max-width: 1000px) {
+            .cards {
+                flex-wrap: wrap !important;
+            }
 
-.election-card {
-    background: rgba(255,255,255,0.10);
-    border: 1px solid rgba(255,255,255,0.18);
-    border-radius: 12px;
-    padding: 20px;
-}
+            .card {
+                flex: 1 1 calc(33.33% - 15px) !important;
+                width: calc(33.33% - 15px) !important;
+            }
+        }
 
-.election-card h3 {
-    color: white;
-    margin-bottom: 12px;
-}
+        @media (max-width: 600px) {
+            header {
+                padding: 16px 5%;
+            }
 
-.election-card p {
-    margin: 8px 0;
-    color: #dbeafe;
-}
+            .container {
+                margin: 25px auto !important;
+                padding: 15px !important;
+            }
 
-.status {
-    display: inline-block;
-    padding: 6px 12px;
-    border-radius: 20px;
-    margin-top: 10px;
-    font-size: 13px;
-    font-weight: bold;
-}
+            .welcome h1 {
+                font-size: 26px;
+            }
 
-.UPCOMING { background: #facc15; color: #222; }
-.ACTIVE { background: #22c55e; color: #062b13; }
-.COMPLETED { background: #94a3b8; color: #172033; }
+            .cards {
+                flex-direction: column !important;
+                flex-wrap: nowrap !important;
+            }
 
-.refresh {
-    background: #0ea5e9;
-    color: white;
-    margin-bottom: 18px;
-}
-
-.message {
-    color: #fca5a5;
-    padding: 12px 0;
-}
-
-.candidate-section {
-    margin-top: 20px;
-    padding-top: 15px;
-    border-top: 1px solid rgba(255,255,255,0.2);
-}
-
-.candidate-section h4 {
-    color: #60c8ff;
-    margin-bottom: 12px;
-}
-
-.candidate-card {
-    background: rgba(7,21,46,0.65);
-    padding: 13px;
-    border-radius: 9px;
-    margin: 10px 0;
-    border: 1px solid rgba(255,255,255,0.12);
-}
-
-.candidate-card h4 {
-    color: white;
-    margin-bottom: 7px;
-}
-
-.candidate-card p { font-size: 14px; }
-
-.no-candidates {
-    color: #fbbf24;
-    margin-top: 10px;
-}
-
-.vote-button {
-    width: 100%;
-    background: #16a34a;
-    color: white;
-    margin-top: 12px;
-}
-
-.vote-button:hover { background: #15803d; }
-
-.vote-submitted {
-    background: #64748b;
-    color: white;
-    cursor: not-allowed;
-}
-
-@media(max-width:600px) {
-    body { padding: 15px; }
-    header { align-items: flex-start; }
-    .header-buttons { width: 100%; }
-}
-</style>
+            .card {
+                flex: 1 1 auto !important;
+                width: 100% !important;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
-<div class="container">
+<header>
+    <h2>🗳️ VoteSecure</h2>
 
-    <header>
-        <h1>VoteSecure</h1>
+    <button class="logout" id="logoutButton" type="button">
+        Logout
+    </button>
+</header>
 
-        <div class="header-buttons">
-            <button class="logout" id="logoutBtn" type="button">
-                Logout
-            </button>
-        </div>
-    </header>
+<main class="container">
 
-    <div class="welcome">
-        <h2>Welcome, <span id="voterName">Voter</span>!</h2>
-        <p>Voter ID: <span id="voterId"></span></p>
-        <p>Constituency ID: <span id="constituencyId"></span></p>
-        <p>Account Status: <span class="verified">Verified</span></p>
-        <p>Welcome to your secure voting dashboard.</p>
-    </div>
+    <section class="welcome">
+        <h1>
+            Welcome, <span id="voterName">Voter</span>!
+        </h1>
 
-    <!-- VOTING HISTORY BUTTON -->
-    <div class="history-section">
-        <h2>My Voting History</h2>
-        <p>View the elections you have voted in and your recorded voting details.</p>
+        <p>
+            You have successfully logged in to your VoteSecure account.
+        </p>
+    </section>
 
-        <button
-            class="history-button"
-            id="historyBtn"
-            type="button"
-            onclick="window.location.href='./voting_history.html'">
-            View My Voting History
-        </button>
-    </div>
+    <section class="cards">
 
-    <div class="section">
-        <h2>Available District Elections</h2>
+        <article class="card">
+            <h3>View Elections</h3>
+            <p>Check available elections.</p>
+            <a href="elections.html">View Elections</a>
+        </article>
 
-        <button class="refresh" id="refreshBtn" type="button">
-            Refresh Elections
-        </button>
+        <article class="card">
+            <h3>View Candidates</h3>
+            <p>Explore election candidates.</p>
+            <a href="candidates.html">View Candidates</a>
+        </article>
 
-        <div id="electionList" class="election-list">
-            Loading elections...
-        </div>
+        <article class="card">
+            <h3>Cast Your Vote</h3>
+            <p>Participate in an election.</p>
+            <a href="vote.html">Vote Now</a>
+        </article>
 
-        <p id="dashboardMessage" class="message"></p>
-    </div>
+        <article class="card">
+            <h3>Election Results</h3>
+            <p>Check election results.</p>
+            <a href="results.html">View Results</a>
+        </article>
 
-</div>
+        <article class="card history-card">
+            <h3>Voting History</h3>
+            <p>View your previously recorded votes.</p>
+            <a href="voting_history.html">View Voting History</a>
+        </article>
+
+    </section>
+
+</main>
 
 <script>
-const API = "http://127.0.0.1:8080";
+"use strict";
 
-const voterId = sessionStorage.getItem("voterId");
-const voterName = sessionStorage.getItem("fullName");
-const isVerified = sessionStorage.getItem("isVerified");
-const constituencyId = sessionStorage.getItem("constituencyId");
+// ==========================================
+// GET LOGGED-IN VOTER DETAILS
+// ==========================================
 
-const electionContainer = document.getElementById("electionList");
-const dashboardMessage = document.getElementById("dashboardMessage");
+function getStoredValue(key) {
 
-if (!voterId || isVerified !== "true") {
-    alert("Please log in again.");
-    window.location.replace("./login.html");
+    return sessionStorage.getItem(key) ||
+           localStorage.getItem(key);
 }
 
-if (!constituencyId || Number(constituencyId) <= 0) {
-    alert("Your constituency information is missing. Please log in again.");
-    window.location.replace("./login.html");
-}
+const voterId = getStoredValue("voterId");
+const fullName = getStoredValue("fullName");
+const voterToken = getStoredValue("voterToken");
 
-document.getElementById("voterName").textContent = voterName || "Voter";
-document.getElementById("voterId").textContent = voterId || "";
-document.getElementById("constituencyId").textContent = constituencyId || "";
+// ==========================================
+// CHECK LOGIN
+// ==========================================
 
-document.getElementById("logoutBtn").addEventListener("click", () => {
-    ["voterId", "fullName", "isVerified", "constituencyId"].forEach(key => {
-        sessionStorage.removeItem(key);
-        localStorage.removeItem(key);
-    });
+if (!voterId || !voterToken) {
+
+    alert("Your login session has expired. Please log in again.");
 
     window.location.replace("./login.html");
-});
 
-function getElectionStatus(election) {
-    const now = new Date();
-    const start = new Date(String(election.start_time).replace(" ", "T"));
-    const end = new Date(String(election.end_time).replace(" ", "T"));
+} else {
 
-    if (now < start) return "UPCOMING";
-    if (now <= end) return "ACTIVE";
-    return "COMPLETED";
+    document.getElementById("voterName").textContent =
+        fullName || "Voter";
 }
 
-async function castVote(electionId, candidateId, candidateName, button) {
-    const confirmed = confirm(
-        "Are you sure you want to vote for " + candidateName +
-        "?\n\nYou cannot vote again in this election."
-    );
+// ==========================================
+// LOGOUT
+// ==========================================
 
-    if (!confirmed) return;
+document.getElementById("logoutButton").addEventListener(
+    "click",
+    function () {
 
-    button.disabled = true;
-    button.textContent = "Submitting Vote...";
+        const confirmLogout = confirm(
+            "Are you sure you want to logout?"
+        );
 
-    try {
-        const response = await fetch(API + "/api/votes/cast", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                voterId: Number(voterId),
-                electionId: Number(electionId),
-                candidateId: Number(candidateId)
-            })
-        });
-
-        const result = await response.json();
-
-        if (!response.ok || result.success !== true) {
-            throw new Error(result.message || "Vote could not be recorded.");
-        }
-
-        alert(result.message || "Your vote has been recorded successfully!");
-
-        button.textContent = "Vote Submitted";
-        button.classList.add("vote-submitted");
-
-        dashboardMessage.style.color = "#4ade80";
-        dashboardMessage.textContent = "Your vote was recorded successfully.";
-
-    } catch (error) {
-        console.error("Voting error:", error);
-        alert(error.message);
-        button.disabled = false;
-        button.textContent = "Cast Vote";
-    }
-}
-
-async function loadElections() {
-    electionContainer.textContent = "Loading elections...";
-    dashboardMessage.textContent = "";
-
-    try {
-        const [electionResponse, candidateResponse] = await Promise.all([
-            fetch(API + "/api/elections", { cache: "no-store" }),
-            fetch(API + "/api/candidates", { cache: "no-store" })
-        ]);
-
-        if (!electionResponse.ok) throw new Error("Could not load elections.");
-        if (!candidateResponse.ok) throw new Error("Could not load candidates.");
-
-        const electionData = await electionResponse.json();
-        const candidateData = await candidateResponse.json();
-
-        const elections = Array.isArray(electionData)
-            ? electionData
-            : electionData.elections || [];
-
-        const candidates = Array.isArray(candidateData)
-            ? candidateData
-            : candidateData.candidates || [];
-
-        if (elections.length === 0) {
-            electionContainer.textContent = "No elections available.";
+        if (!confirmLogout) {
             return;
         }
 
-        const uniqueElections = [
-            ...new Map(
-                elections.map(election => [
-                    String(election.election_id ?? election.electionId),
-                    election
-                ])
-            ).values()
-        ];
+        [
+            "voterId",
+            "fullName",
+            "isVerified",
+            "constituencyId",
+            "voterToken"
+        ].forEach(function(key) {
 
-        electionContainer.innerHTML = "";
+            sessionStorage.removeItem(key);
+            localStorage.removeItem(key);
 
-        uniqueElections.forEach(election => {
-            const electionId = election.election_id ?? election.electionId;
-            const status = getElectionStatus(election);
-
-            const card = document.createElement("div");
-            card.className = "election-card";
-
-            const heading = document.createElement("h3");
-            heading.textContent = election.election_name ??
-                election.electionName ?? "Unnamed Election";
-
-            const id = document.createElement("p");
-            id.textContent = "Election ID: " + electionId;
-
-            const start = document.createElement("p");
-            start.textContent = "Start: " + election.start_time;
-
-            const end = document.createElement("p");
-            end.textContent = "End: " + election.end_time;
-
-            const statusBadge = document.createElement("span");
-            statusBadge.className = "status " + status;
-            statusBadge.textContent = status;
-
-            card.append(heading, id, start, end, statusBadge);
-
-            const candidateSection = document.createElement("div");
-            candidateSection.className = "candidate-section";
-
-            const candidateHeading = document.createElement("h4");
-            candidateHeading.textContent = "Candidates in Your Constituency";
-            candidateSection.appendChild(candidateHeading);
-
-            const matchingCandidates = candidates.filter(candidate => {
-                const candidateElectionId =
-                    candidate.election_id ?? candidate.electionId;
-
-                const candidateConstituencyId =
-                    candidate.constituency_id ?? candidate.constituencyId;
-
-                return Number(candidateElectionId) === Number(electionId) &&
-                    Number(candidateConstituencyId) === Number(constituencyId);
-            });
-
-            if (matchingCandidates.length === 0) {
-                const noCandidates = document.createElement("p");
-                noCandidates.className = "no-candidates";
-                noCandidates.textContent =
-                    "No candidates are registered for your constituency in this election.";
-                candidateSection.appendChild(noCandidates);
-
-            } else {
-                matchingCandidates.forEach(candidate => {
-                    const candidateCard = document.createElement("div");
-                    candidateCard.className = "candidate-card";
-
-                    const candidateId =
-                        candidate.candidate_id ?? candidate.candidateId;
-
-                    const candidateName =
-                        candidate.full_name ??
-                        candidate.candidate_name ??
-                        candidate.candidateName ??
-                        "Unknown Candidate";
-
-                    const candidateNameElement = document.createElement("h4");
-                    candidateNameElement.textContent = candidateName;
-
-                    const party = document.createElement("p");
-                    party.textContent = "Party: " +
-                        (candidate.party_name ?? candidate.partyName ?? "Independent");
-
-                    const constituency = document.createElement("p");
-                    constituency.textContent = "Constituency: " +
-                        (candidate.constituency_name ??
-                         candidate.constituencyName ?? "Your Constituency");
-
-                    candidateCard.append(
-                        candidateNameElement,
-                        party,
-                        constituency
-                    );
-
-                    if (status === "ACTIVE" &&
-                        candidateId !== undefined &&
-                        candidateId !== null) {
-
-                        const voteButton = document.createElement("button");
-                        voteButton.className = "vote-button";
-                        voteButton.textContent = "Cast Vote";
-
-                        voteButton.addEventListener("click", () => {
-                            castVote(electionId, candidateId, candidateName, voteButton);
-                        });
-
-                        candidateCard.appendChild(voteButton);
-                    }
-
-                    candidateSection.appendChild(candidateCard);
-                });
-            }
-
-            card.appendChild(candidateSection);
-            electionContainer.appendChild(card);
         });
 
-    } catch (error) {
-        console.error("Dashboard error:", error);
-        electionContainer.textContent =
-            "Unable to load dashboard: " + error.message;
-        dashboardMessage.textContent =
-            "Please check that the backend server is running.";
+        window.location.replace("./login.html");
     }
-}
+);
 
-document.getElementById("refreshBtn").addEventListener("click", loadElections);
-
-loadElections();
 </script>
 
 </body>

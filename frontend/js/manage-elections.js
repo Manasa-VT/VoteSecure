@@ -1,30 +1,38 @@
 
+"use strict";
+
 document.addEventListener("DOMContentLoaded", function () {
+
+    const API_URL = "http://127.0.0.1:8080";
 
     const form = document.getElementById("electionForm");
     const electionName = document.getElementById("electionName");
-
+    const districtId = document.getElementById("districtId");
     const startDate = document.getElementById("startDate");
-    const startTime = document.getElementById("startTime");
     const endDate = document.getElementById("endDate");
+    const startTime = document.getElementById("startTime");
     const endTime = document.getElementById("endTime");
-
     const message = document.getElementById("message");
     const electionList = document.getElementById("electionList");
     const createButton = document.getElementById("createButton");
-
     const overlay = document.getElementById("pickerOverlay");
     const panel = document.getElementById("pickerPanel");
 
-    const API_URL = "http://127.0.0.1:8080";
+    if (!form || !electionName || !districtId ||
+        !startDate || !endDate || !startTime || !endTime ||
+        !message || !electionList || !createButton ||
+        !overlay || !panel) {
+        console.error("Manage Elections: Required HTML elements are missing.");
+        return;
+    }
 
     let activeInput = null;
     let calendarYear;
     let calendarMonth;
-
     let selectedHour = "09";
     let selectedMinute = "00";
     let selectedPeriod = "AM";
+    let editingElectionId = null;
 
     const months = [
         "January", "February", "March", "April",
@@ -35,7 +43,70 @@ document.addEventListener("DOMContentLoaded", function () {
     const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
     // =====================================
-    // DATE UTILITIES
+    // ELECTION NAME TO DISTRICT MAPPING
+    // =====================================
+
+    const electionDistrictMap = {
+        "bengaluru urban zilla panchayat election 2026": 2,
+        "bengaluru urban district panchayat election 2026": 2,
+
+        "mysuru zilla panchayat election 2026": 1,
+        "mysuru district panchayat election 2026": 1,
+
+        "mandya zilla panchayat election 2026": 3,
+        "mandya district panchayat election 2026": 3,
+
+        "tumakuru zilla panchayat election 2026": 4,
+        "tumakuru district panchayat election 2026": 4,
+
+        "hassan zilla panchayat election 2026": 5,
+        "hassan district panchayat election 2026": 5,
+
+        "belagavi zilla panchayat election 2026": 6,
+        "belagavi district panchayat election 2026": 6,
+
+        "dharwad zilla panchayat election 2026": 7,
+        "dharwad district panchayat election 2026": 7,
+
+        "shivamogga zilla panchayat election 2026": 8,
+        "shivamogga district panchayat election 2026": 8,
+
+        "udupi zilla panchayat election 2026": 9,
+        "udupi district panchayat election 2026": 9,
+
+        "dakshina kannada zilla panchayat election 2026": 10,
+        "dakshina kannada district panchayat election 2026": 10
+    };
+
+    // =====================================
+    // ADMIN AUTHENTICATION
+    // =====================================
+
+    function getAdminToken() {
+        return sessionStorage.getItem("adminToken") ||
+            localStorage.getItem("adminToken") ||
+            sessionStorage.getItem("admin_token") ||
+            localStorage.getItem("admin_token") ||
+            "";
+    }
+
+    function getAdminHeaders(extraHeaders = {}) {
+        const headers = {
+            "Accept": "application/json",
+            ...extraHeaders
+        };
+
+        const token = getAdminToken();
+
+        if (token) {
+            headers["Authorization"] = "Bearer " + token;
+        }
+
+        return headers;
+    }
+
+    // =====================================
+    // GENERAL UTILITIES
     // =====================================
 
     function todayISO() {
@@ -46,17 +117,18 @@ document.addEventListener("DOMContentLoaded", function () {
             String(today.getDate()).padStart(2, "0");
     }
 
-    function formatDate(iso) {
-        const [year, month, day] = iso.split("-").map(Number);
+    function formatDate(value) {
+        const [year, month, day] = value.split("-").map(Number);
         const date = new Date(year, month - 1, day);
 
         return weekdays[date.getDay()] + ", " +
-            day + " " + months[month - 1].substring(0, 3) +
-            " " + year;
+            day + " " + months[month - 1] + " " + year;
     }
 
     function validDate(value) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+            return false;
+        }
 
         const [year, month, day] = value.split("-").map(Number);
         const date = new Date(year, month - 1, day);
@@ -70,12 +142,274 @@ document.addEventListener("DOMContentLoaded", function () {
         return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
     }
 
+    function normalizeName(value) {
+        return String(value || "")
+            .trim()
+            .replace(/\s+/g, " ")
+            .toLowerCase();
+    }
+
+    async function readResponse(response) {
+        const responseText = await response.text();
+
+        if (!responseText) {
+            return {};
+        }
+
+        try {
+            return JSON.parse(responseText);
+        } catch {
+            return { message: responseText };
+        }
+    }
+
+    function extractElections(data) {
+        if (Array.isArray(data)) return data;
+        if (Array.isArray(data.elections)) return data.elections;
+        if (Array.isArray(data.data)) return data.data;
+        if (Array.isArray(data.results)) return data.results;
+
+        return null;
+    }
+
+    function getElectionId(election) {
+        return election.election_id ??
+            election.electionId ??
+            election.id;
+    }
+
+    function getElectionName(election) {
+        return election.election_name ??
+            election.electionName ??
+            election.name ??
+            "";
+    }
+
+    function splitDateTime(value) {
+        const normalized = String(value || "").replace("T", " ");
+        const parts = normalized.split(" ");
+
+        if (parts.length < 2) return null;
+
+        const date = parts[0];
+        const time = parts[1].slice(0, 5);
+
+        if (!validDate(date) || !validTime(time)) return null;
+
+        return { date, time };
+    }
+
+    function displayTime(value) {
+        const [h, m] = value.split(":").map(Number);
+        const period = h >= 12 ? "PM" : "AM";
+
+        let hour = h % 12;
+        if (hour === 0) hour = 12;
+
+        return String(hour).padStart(2, "0") + ":" +
+            String(m).padStart(2, "0") + " " + period;
+    }
+
+    function resetElectionForm() {
+        form.reset();
+
+        [startDate, endDate, startTime, endTime].forEach(input => {
+            input.value = "";
+            delete input.dataset.value;
+        });
+
+        editingElectionId = null;
+        createButton.textContent = "Create District Election";
+    }
+
     // =====================================
-    // OPEN CALENDAR
+    // EDIT ELECTION - CORRECTED
     // =====================================
+
+    function editElection(election) {
+
+        if (String(election.status || "").toUpperCase() !== "UPCOMING") {
+            alert("Only upcoming elections can be edited.");
+            return;
+        }
+
+        const id = getElectionId(election);
+        const nameValue = getElectionName(election);
+
+        const start = splitDateTime(
+            election.start_time ?? election.startDate
+        );
+
+        const end = splitDateTime(
+            election.end_time ?? election.endDate
+        );
+
+        if (id === undefined || id === null || !start || !end) {
+            alert("Election ID, start date or end date is missing in GET /api/elections.");
+            return;
+        }
+
+        // Get district ID from API.
+        let district = election.district_id ?? election.districtId;
+
+        // FIX 1:
+        // If API returns NULL district ID, identify it from election name.
+        if (district === null || district === undefined || district === "") {
+            district = electionDistrictMap[normalizeName(nameValue)];
+        }
+
+        if (!district || !Number.isInteger(Number(district))) {
+            alert("District ID could not be identified for this election.");
+            return;
+        }
+
+        // FIX 2:
+        // Find election name in dropdown.
+        let matchingOption = Array.from(electionName.options)
+            .find(option =>
+                normalizeName(option.value) === normalizeName(nameValue)
+            );
+
+        // If election name is missing, add it automatically.
+        if (!matchingOption) {
+            matchingOption = new Option(nameValue, nameValue);
+            electionName.add(matchingOption);
+        }
+
+        // Find district in district dropdown.
+        let districtOption = Array.from(districtId.options)
+            .find(option => option.value === String(district));
+
+        // Add district option if it is missing.
+        if (!districtOption) {
+            districtOption = new Option(
+                "District ID " + district,
+                String(district)
+            );
+
+            districtId.add(districtOption);
+        }
+
+        // Populate election form.
+        electionName.value = matchingOption.value;
+        districtId.value = String(district);
+
+        startDate.dataset.value = start.date;
+        startDate.value = formatDate(start.date);
+
+        startTime.dataset.value = start.time;
+        startTime.value = displayTime(start.time);
+
+        endDate.dataset.value = end.date;
+        endDate.value = formatDate(end.date);
+
+        endTime.dataset.value = end.time;
+        endTime.value = displayTime(end.time);
+
+        editingElectionId = Number(id);
+
+        createButton.textContent = "Update District Election";
+
+        message.style.color = "#1e3a8a";
+        message.textContent =
+            "Editing Election ID " + id +
+            ". Change the details and click Update District Election.";
+
+        form.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    }
+
+    // =====================================
+    // ACTIVATE ELECTION
+    // =====================================
+
+    async function activateElection(electionId, button) {
+        if (!confirm("Activate this election now? It can only be activated during its scheduled time and when candidates exist.")) {
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Activating...";
+        message.textContent = "";
+
+        try {
+            const response = await fetch(
+                API_URL + "/api/admin/elections/" +
+                encodeURIComponent(electionId) + "/activate",
+                {
+                    method: "PUT",
+                    headers: getAdminHeaders()
+                }
+            );
+
+            const data = await readResponse(response);
+
+            if (!response.ok || data.success !== true) {
+                throw new Error(
+                    data.message || data.error ||
+                    "Election could not be activated."
+                );
+            }
+
+            message.style.color = "#86efac";
+            message.textContent =
+                data.message || "Election activated successfully!";
+
+            await loadElections();
+
+        } catch (error) {
+            message.style.color = "#fca5a5";
+            message.textContent = error.message || "Activation failed.";
+
+            button.disabled = false;
+            button.textContent = "Activate Election";
+        }
+    }
+
+    // =====================================
+    // LOAD ELECTIONS FROM BACKEND
+    // =====================================
+
+    async function getElections() {
+        const response = await fetch(API_URL + "/api/elections", {
+            method: "GET",
+            cache: "no-store",
+            headers: getAdminHeaders()
+        });
+
+        const data = await readResponse(response);
+
+        if (!response.ok) {
+            throw new Error(
+                data.message ||
+                data.error ||
+                "Could not load elections. HTTP " + response.status
+            );
+        }
+
+        const elections = extractElections(data);
+
+        if (!elections) {
+            throw new Error(
+                "GET /api/elections did not return an election list."
+            );
+        }
+
+        return elections;
+    }
+
+    // =====================================
+    // CALENDAR AND CLOCK
+    // =====================================
+
+    function closePicker() {
+        overlay.classList.remove("show");
+        activeInput = null;
+    }
 
     function openCalendar(input) {
-
         activeInput = input;
 
         const existing = input.dataset.value;
@@ -85,9 +419,9 @@ document.addEventListener("DOMContentLoaded", function () {
             calendarYear = parts[0];
             calendarMonth = parts[1] - 1;
         } else {
-            const today = new Date();
-            calendarYear = today.getFullYear();
-            calendarMonth = today.getMonth();
+            const now = new Date();
+            calendarYear = now.getFullYear();
+            calendarMonth = now.getMonth();
         }
 
         renderCalendar();
@@ -95,37 +429,42 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function renderCalendar() {
-
         let html = `
             <div class="picker-heading">
-                <span>Select Date</span>
-                <button type="button" class="picker-close" id="closePicker">X</button>
+                <span>Select Election Date</span>
+                <button type="button" class="picker-close"
+                        id="closePicker">X</button>
             </div>
 
             <div class="calendar-navigation">
                 <button type="button" id="previousMonth">&lt;</button>
 
                 <select id="calendarMonth">
-                    ${months.map((month, index) =>
-                        `<option value="${index}" ${index === calendarMonth ? "selected" : ""}>${month}</option>`
-                    ).join("")}
+                    ${months.map((month, index) => `
+                        <option value="${index}"
+                            ${index === calendarMonth ? "selected" : ""}>
+                            ${month}
+                        </option>
+                    `).join("")}
                 </select>
 
                 <button type="button" id="nextMonth">&gt;</button>
             </div>
 
-            <select id="calendarYear" aria-label="Select year"
-                    style="margin-bottom:15px;"></select>
+            <label for="calendarYear">Select Year</label>
+            <select id="calendarYear"></select>
 
             <div class="calendar-grid">
+                ${weekdays.map(day =>
+                    `<div class="weekday">${day}</div>`
+                ).join("")}
         `;
 
-        weekdays.forEach(day => {
-            html += `<div class="weekday">${day}</div>`;
-        });
+        const firstDay =
+            new Date(calendarYear, calendarMonth, 1).getDay();
 
-        const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
-        const totalDays = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+        const totalDays =
+            new Date(calendarYear, calendarMonth + 1, 0).getDate();
 
         for (let i = 0; i < firstDay; i++) {
             html += `<div class="calendar-day empty"></div>`;
@@ -135,20 +474,19 @@ document.addEventListener("DOMContentLoaded", function () {
         const today = todayISO();
 
         for (let day = 1; day <= totalDays; day++) {
-
-            const iso = calendarYear + "-" +
+            const value = calendarYear + "-" +
                 String(calendarMonth + 1).padStart(2, "0") + "-" +
                 String(day).padStart(2, "0");
 
             let classes = "calendar-day";
 
-            if (iso === selected) classes += " selected";
-            if (iso === today) classes += " today";
+            if (value === selected) classes += " selected";
+            if (value === today) classes += " today";
 
             html += `
                 <button type="button"
                     class="${classes}"
-                    data-date="${iso}">
+                    data-date="${value}">
                     ${day}
                 </button>
             `;
@@ -165,15 +503,19 @@ document.addEventListener("DOMContentLoaded", function () {
 
         panel.innerHTML = html;
 
-        // Year dropdown: current year - 10 through current year + 20
         const yearSelect = document.getElementById("calendarYear");
         const currentYear = new Date().getFullYear();
 
-        for (let year = currentYear - 10; year <= currentYear + 20; year++) {
+        for (let year = currentYear - 10;
+             year <= currentYear + 20;
+             year++) {
+
             const option = document.createElement("option");
+
             option.value = year;
             option.textContent = year;
             option.selected = year === calendarYear;
+
             yearSelect.appendChild(option);
         }
 
@@ -233,24 +575,21 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("closePicker").onclick = closePicker;
     }
 
-    // =====================================
-    // OPEN CLOCK
-    // =====================================
-
     function openClock(input) {
-
         activeInput = input;
 
         const existing = input.dataset.value;
 
         if (existing && validTime(existing)) {
-
             const [hour24, minute] = existing.split(":").map(Number);
 
             selectedPeriod = hour24 >= 12 ? "PM" : "AM";
 
             let hour12 = hour24 % 12;
-            if (hour12 === 0) hour12 = 12;
+
+            if (hour12 === 0) {
+                hour12 = 12;
+            }
 
             selectedHour = String(hour12).padStart(2, "0");
             selectedMinute = String(minute).padStart(2, "0");
@@ -266,25 +605,26 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function renderClock() {
-
         let hours = "";
         let minutes = "";
 
-        for (let h = 1; h <= 12; h++) {
-            const value = String(h).padStart(2, "0");
+        for (let hour = 1; hour <= 12; hour++) {
+            const value = String(hour).padStart(2, "0");
 
             hours += `
-                <option value="${value}" ${value === selectedHour ? "selected" : ""}>
+                <option value="${value}"
+                    ${value === selectedHour ? "selected" : ""}>
                     ${value}
                 </option>
             `;
         }
 
-        for (let m = 0; m <= 59; m++) {
-            const value = String(m).padStart(2, "0");
+        for (let minute = 0; minute <= 59; minute++) {
+            const value = String(minute).padStart(2, "0");
 
             minutes += `
-                <option value="${value}" ${value === selectedMinute ? "selected" : ""}>
+                <option value="${value}"
+                    ${value === selectedMinute ? "selected" : ""}>
                     ${value}
                 </option>
             `;
@@ -292,13 +632,19 @@ document.addEventListener("DOMContentLoaded", function () {
 
         panel.innerHTML = `
             <div class="picker-heading">
-                <span>Select Time</span>
-                <button type="button" class="picker-close" id="closePicker">X</button>
+                <span>Select Election Time</span>
+                <button type="button" class="picker-close"
+                        id="closePicker">X</button>
             </div>
 
             <div class="time-selectors">
-                <select id="clockHour" aria-label="Hour">${hours}</select>
-                <select id="clockMinute" aria-label="Minute">${minutes}</select>
+                <select id="clockHour" aria-label="Hour">
+                    ${hours}
+                </select>
+
+                <select id="clockMinute" aria-label="Minute">
+                    ${minutes}
+                </select>
             </div>
 
             <div class="ampm-buttons">
@@ -313,7 +659,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 </button>
             </div>
 
-            <button type="button" class="picker-confirm" id="confirmTime">
+            <button type="button" class="picker-confirm"
+                    id="confirmTime">
                 Confirm Time
             </button>
         `;
@@ -337,7 +684,6 @@ document.addEventListener("DOMContentLoaded", function () {
         };
 
         document.getElementById("confirmTime").onclick = function () {
-
             let hour = Number(selectedHour);
 
             if (selectedPeriod === "AM" && hour === 12) {
@@ -364,11 +710,6 @@ document.addEventListener("DOMContentLoaded", function () {
     // PICKER EVENTS
     // =====================================
 
-    function closePicker() {
-        overlay.classList.remove("show");
-        activeInput = null;
-    }
-
     [startDate, endDate].forEach(input => {
         input.addEventListener("click", function () {
             openCalendar(this);
@@ -382,164 +723,404 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     overlay.addEventListener("click", function (event) {
-        if (event.target === overlay) closePicker();
+        if (event.target === overlay) {
+            closePicker();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            closePicker();
+        }
     });
 
     // =====================================
-    // LOAD EXISTING ELECTIONS
+    // DISPLAY EXISTING ELECTIONS
     // =====================================
 
     async function loadElections() {
-
         electionList.innerHTML =
             '<p class="loading">Loading elections...</p>';
 
         try {
+            const elections = await getElections();
 
-            const response = await fetch(API_URL + "/api/elections");
-            const data = await response.json();
+            const seenIds = new Set();
+            const seenNames = new Set();
 
-            const elections = Array.isArray(data)
-                ? data
-                : (data.elections || []);
+            const uniqueElections = elections.filter(election => {
+                const id = getElectionId(election);
+                const nameKey = normalizeName(getElectionName(election));
+
+                if (id === undefined || id === null || !nameKey) {
+                    return false;
+                }
+
+                const idKey = String(id);
+
+                if (seenIds.has(idKey) || seenNames.has(nameKey)) {
+                    return false;
+                }
+
+                seenIds.add(idKey);
+                seenNames.add(nameKey);
+
+                return true;
+            });
 
             electionList.innerHTML = "";
 
-            if (!response.ok || elections.length === 0) {
+            if (uniqueElections.length === 0) {
                 electionList.innerHTML =
                     '<p class="loading">No elections available.</p>';
-                return;
+
+                return uniqueElections;
             }
 
-            elections.forEach(function (election) {
-
+            uniqueElections.forEach(election => {
                 const card = document.createElement("div");
                 card.className = "election-card";
 
                 const name = document.createElement("h3");
-                name.textContent = election.election_name;
+                name.textContent =
+                    getElectionName(election) || "Unnamed Election";
+
+                const idValue = getElectionId(election);
 
                 const id = document.createElement("p");
-                id.textContent = "Election ID: " + election.election_id;
+                id.textContent = "Election ID: " + idValue;
+
+                const district = document.createElement("p");
+                district.textContent =
+                    "District: " +
+                    (election.district_name ||
+                     election.districtName ||
+                     election.district_id ||
+                     "Not provided by API");
 
                 const start = document.createElement("p");
-                start.textContent = "Start: " + election.start_time;
+                start.textContent = "Start: " +
+                    (election.start_time ??
+                     election.startDate ??
+                     "Not available");
 
                 const end = document.createElement("p");
-                end.textContent = "End: " + election.end_time;
+                end.textContent = "End: " +
+                    (election.end_time ??
+                     election.endDate ??
+                     "Not available");
 
                 const status = document.createElement("p");
-                status.textContent = "Status: " + election.status;
+                const electionStatus = election.status || "UNKNOWN";
+
+                status.textContent = "Status: " + electionStatus;
 
                 status.className =
-                    "status " + String(election.status || "").toLowerCase();
+                    "status " + String(electionStatus).toLowerCase();
 
-                card.append(name, id, start, end, status);
+                card.append(name, id, district, start, end, status);
+
+                if (String(electionStatus).toUpperCase() === "UPCOMING") {
+                    const editButton = document.createElement("button");
+
+                    editButton.type = "button";
+                    editButton.textContent = "Edit Election";
+                    editButton.style.width = "100%";
+                    editButton.style.marginTop = "12px";
+
+                    editButton.addEventListener("click", () =>
+                        editElection(election)
+                    );
+
+                    card.appendChild(editButton);
+
+                    const activateButton = document.createElement("button");
+
+                    activateButton.type = "button";
+                    activateButton.textContent = "Activate Election";
+                    activateButton.style.width = "100%";
+                    activateButton.style.marginTop = "10px";
+                    activateButton.style.background = "#15803d";
+
+                    activateButton.addEventListener("click", () =>
+                        activateElection(idValue, activateButton)
+                    );
+
+                    card.appendChild(activateButton);
+                }
+
+                const deleteButton = document.createElement("button");
+
+                deleteButton.type = "button";
+                deleteButton.className = "delete-election-btn";
+                deleteButton.textContent = "Delete This Election";
+
+                deleteButton.addEventListener("click", function () {
+                    deleteElection(
+                        idValue,
+                        name.textContent,
+                        deleteButton
+                    );
+                });
+
+                card.appendChild(deleteButton);
                 electionList.appendChild(card);
             });
 
-        } catch (error) {
+            return uniqueElections;
 
+        } catch (error) {
             electionList.innerHTML =
-                '<p class="loading">Cannot connect to backend. Please start the server.</p>';
+                '<p class="loading">Unable to load elections. ' +
+                'Check that the backend is running and GET /api/elections works.</p>';
+
+            console.error("Load elections error:", error);
+            throw error;
         }
     }
 
     // =====================================
-    // CREATE DISTRICT ELECTION
+    // DELETE ELECTION
+    // =====================================
+
+    async function deleteElection(electionIdValue, electionTitle, button) {
+        const confirmed = confirm(
+            "Are you sure you want to delete this election?\n\n" +
+            electionTitle +
+            "\nElection ID: " + electionIdValue +
+            "\n\nElections with votes cannot be deleted."
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Deleting...";
+        message.textContent = "";
+
+        try {
+            const response = await fetch(
+                API_URL + "/api/admin/elections/" +
+                encodeURIComponent(electionIdValue),
+                {
+                    method: "DELETE",
+                    headers: getAdminHeaders()
+                }
+            );
+
+            const data = await readResponse(response);
+
+            if (!response.ok || data.success !== true) {
+                throw new Error(
+                    data.message ||
+                    data.error ||
+                    "Election could not be deleted."
+                );
+            }
+
+            message.style.color = "#86efac";
+            message.textContent =
+                data.message || "Election deleted successfully!";
+
+            alert("Election deleted successfully!");
+
+            await loadElections();
+
+        } catch (error) {
+            message.style.color = "#fca5a5";
+            message.textContent =
+                error.message || "Delete request failed.";
+
+            button.disabled = false;
+            button.textContent = "Delete This Election";
+
+            console.error("Delete error:", error);
+        }
+    }
+
+    // =====================================
+    // CREATE OR UPDATE DISTRICT ELECTION
     // =====================================
 
     form.addEventListener("submit", async function (event) {
-
         event.preventDefault();
 
-        message.style.color = "#fca5a5";
+        if (createButton.disabled) {
+            return;
+        }
+
         message.textContent = "";
 
         const name = electionName.value.trim();
+        const selectedDistrictId = Number(districtId.value);
+
+        const selectedDistrictName =
+            districtId.options[districtId.selectedIndex]?.text || "";
 
         const dateStart = startDate.dataset.value || "";
         const timeStart = startTime.dataset.value || "";
         const dateEnd = endDate.dataset.value || "";
         const timeEnd = endTime.dataset.value || "";
 
-        if (!name || !dateStart || !timeStart || !dateEnd || !timeEnd) {
-            message.textContent = "Please select all election details.";
+        if (!name || !selectedDistrictId ||
+            !dateStart || !timeStart || !dateEnd || !timeEnd) {
+
+            message.style.color = "#fca5a5";
+            message.textContent =
+                "Please select election name, district, both dates and both times.";
+
             return;
         }
 
-        if (!validDate(dateStart) || !validDate(dateEnd)) {
-            message.textContent = "Please select valid dates.";
+        const expectedDistrictId =
+            electionDistrictMap[normalizeName(name)];
+
+        if (!expectedDistrictId) {
+            message.style.color = "#fca5a5";
+            message.textContent =
+                "Invalid election name. Please use a listed district election name.";
+
             return;
         }
 
-        if (!validTime(timeStart) || !validTime(timeEnd)) {
-            message.textContent = "Please select valid times.";
+        if (selectedDistrictId !== expectedDistrictId) {
+            message.style.color = "#fca5a5";
+            message.textContent =
+                "Selected district does not match the election name.";
+
             return;
         }
 
-        const selectedStart = dateStart + "T" + timeStart;
-        const selectedEnd = dateEnd + "T" + timeEnd;
+        if (!validDate(dateStart) || !validDate(dateEnd) ||
+            !validTime(timeStart) || !validTime(timeEnd)) {
 
-        if (selectedEnd <= selectedStart) {
+            message.style.color = "#fca5a5";
+            message.textContent = "Please select valid dates and times.";
+
+            return;
+        }
+
+        const selectedStart = dateStart + "T" + timeStart + ":00";
+        const selectedEnd = dateEnd + "T" + timeEnd + ":00";
+
+        if (new Date(selectedEnd) <= new Date(selectedStart)) {
+            message.style.color = "#fca5a5";
             message.textContent =
                 "Election end date and time must be after the start date and time.";
+
             return;
         }
 
         createButton.disabled = true;
-        createButton.textContent = "Creating...";
+        createButton.textContent = "Checking election...";
 
         try {
+            const latestElections = await getElections();
+            const normalizedName = normalizeName(name);
 
-            const response = await fetch(
-                API_URL + "/api/admin/elections",
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        electionName: name,
-                        startDate: selectedStart,
-                        endDate: selectedEnd
-                    })
-                }
+            const duplicateExists = latestElections.some(election =>
+                normalizeName(getElectionName(election)) === normalizedName &&
+                Number(getElectionId(election)) !== Number(editingElectionId)
             );
 
-            const data = await response.json();
+            if (duplicateExists) {
+                throw new Error("This district election already exists.");
+            }
 
-            if (!response.ok || data.success === false) {
-                message.textContent =
-                    data.message || data.error || "Election creation failed.";
-                return;
+            const isEditing = editingElectionId !== null;
+
+            createButton.textContent = isEditing
+                ? "Updating election..."
+                : "Creating election...";
+
+            const requestUrl = isEditing
+                ? API_URL + "/api/admin/elections/" +
+                    encodeURIComponent(editingElectionId)
+                : API_URL + "/api/admin/elections";
+
+            const response = await fetch(requestUrl, {
+                method: isEditing ? "PUT" : "POST",
+                headers: getAdminHeaders({
+                    "Content-Type": "application/json"
+                }),
+                body: JSON.stringify({
+                    electionName: name,
+                    districtId: selectedDistrictId,
+                    startDate: selectedStart,
+                    endDate: selectedEnd
+                })
+            });
+
+            const data = await readResponse(response);
+
+            if (!response.ok || data.success !== true) {
+                throw new Error(
+                    data.message ||
+                    data.error ||
+                    "The backend did not confirm election creation."
+                );
+            }
+
+            createButton.textContent = "Verifying saved election...";
+
+            const refreshedElections = await getElections();
+
+            const savedElection = refreshedElections.find(election =>
+                (isEditing
+                    ? Number(getElectionId(election)) === Number(editingElectionId)
+                    : normalizeName(getElectionName(election)) === normalizedName) &&
+                Number(election.district_id ?? election.districtId) === selectedDistrictId
+            );
+
+            if (!savedElection) {
+                throw new Error(
+                    "Backend reported success, but the saved election " +
+                    "with the selected district was not returned by GET /api/elections."
+                );
             }
 
             message.style.color = "#86efac";
-            message.textContent =
-                data.message || "District election created successfully!";
+            message.textContent = isEditing
+                ? "District election updated successfully!"
+                : "District election created and saved successfully!";
 
-            form.reset();
-
-            [startDate, startTime, endDate, endTime].forEach(input => {
-                input.value = "";
-                delete input.dataset.value;
-            });
+            resetElectionForm();
 
             await loadElections();
 
-        } catch (error) {
+            alert(
+                "SUCCESS!\n\n" +
+                name +
+                "\nDistrict: " + selectedDistrictName +
+                "\nElection ID: " + getElectionId(savedElection) +
+                (isEditing
+                    ? "\n\nDistrict election updated successfully!"
+                    : "\n\nDistrict election created successfully!")
+            );
 
+        } catch (error) {
+            message.style.color = "#fca5a5";
             message.textContent =
-                "Cannot connect to backend. Check whether the server is running.";
+                error.message || "Unable to create the election.";
+
+            console.error("Create election error:", error);
 
         } finally {
-
             createButton.disabled = false;
-            createButton.textContent = "Create District Election";
+
+            createButton.textContent = editingElectionId !== null
+                ? "Update District Election"
+                : "Create District Election";
         }
     });
 
-    loadElections();
+    // =====================================
+    // INITIAL LOAD
+    // =====================================
+
+    loadElections().catch(error => {
+        console.error("Initial election loading failed:", error);
+    });
 
 });

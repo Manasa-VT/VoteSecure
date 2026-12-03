@@ -1,588 +1,1436 @@
 
+"use strict";
+
 document.addEventListener("DOMContentLoaded", function () {
 
     const API = "http://127.0.0.1:8080";
 
-    const form = document.getElementById("candidateForm");
-    const message = document.getElementById("message");
-    const candidateList = document.getElementById("candidateList");
+    // =====================================================
+    // ADMIN TOKEN
+    // =====================================================
 
+    function getAdminToken() {
+        return sessionStorage.getItem("adminToken") ||
+               localStorage.getItem("adminToken") ||
+               "";
+    }
+
+    // =====================================================
+    // HTML ELEMENTS
+    // =====================================================
+
+    const candidateForm = document.getElementById("candidateForm");
     const candidateName = document.getElementById("candidateName");
-    const electionSelect = document.getElementById("electionId");
-    const districtSelect = document.getElementById("districtId");
-    const constituencySelect = document.getElementById("constituencyId");
-    const partySelect = document.getElementById("partyId");
+    const voterIdInput = document.getElementById("voterId");
+    const electionIdInput = document.getElementById("electionId");
+    const districtIdInput = document.getElementById("districtId");
+    const constituencyIdInput = document.getElementById("constituencyId");
+    const partyIdInput = document.getElementById("partyId");
+    const message = document.getElementById("message");
 
-    const addButton = document.getElementById("addCandidateBtn");
-    const backButton = document.getElementById("backBtn");
-    const applyFiltersBtn = document.getElementById("applyFiltersBtn");
-    const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+    const votedVoterFilter =
+        document.getElementById("votedVoterFilter");
 
-    const searchInput = document.getElementById("searchCandidate");
-    const filterElection = document.getElementById("filterElection");
-    const filterDistrict = document.getElementById("filterDistrict");
-    const filterParty = document.getElementById("filterParty");
+    const filterVotedVoterBtn =
+        document.getElementById("filterVotedVoterBtn");
 
-    const editCancelContainer =
-        document.getElementById("editCancelContainer");
+    const refreshVotedVotersBtn =
+        document.getElementById("refreshVotedVotersBtn");
 
-    const cancelEditBtn =
-        document.getElementById("cancelEditBtn");
+    const votedVoterDetails =
+        document.getElementById("votedVoterDetails");
 
-    let candidates = [];
-    let editingCandidateId = null;
+    const backBtn = document.getElementById("backBtn");
 
-    let appliedFilters = {
-        search: "",
-        election: "",
-        district: "",
-        party: ""
-    };
+    // =====================================================
+    // DATA
+    // =====================================================
 
-    // API REQUEST
+    let registeredVoters = [];
+    let votedVoters = [];
+    let elections = [];
+    let districts = [];
+    let parties = [];
+    let constituencies = [];
+    let selectedVoterId = null;
 
-    async function request(path, options = {}) {
+    // =====================================================
+    // COMMON HELPERS
+    // =====================================================
 
-        const response = await fetch(API + path, {
-            cache: "no-store",
-            ...options
+    function showMessage(text, success = false) {
+        if (!message) return;
+
+        message.textContent = text;
+        message.style.color = success ? "green" : "red";
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, function (char) {
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            }[char];
         });
+    }
 
-        const text = await response.text();
+    function getValue(object, ...keys) {
+        for (const key of keys) {
+            if (
+                object &&
+                object[key] !== undefined &&
+                object[key] !== null
+            ) {
+                return object[key];
+            }
+        }
+
+        return "";
+    }
+
+    function getArray(data) {
+        if (Array.isArray(data)) return data;
+
+        if (!data || typeof data !== "object") return [];
+
+        const possibleKeys = [
+            "data",
+            "voters",
+            "elections",
+            "districts",
+            "parties",
+            "constituencies",
+            "results",
+            "items"
+        ];
+
+        for (const key of possibleKeys) {
+            if (Array.isArray(data[key])) {
+                return data[key];
+            }
+        }
+
+        return [];
+    }
+
+    // =====================================================
+    // API REQUEST
+    // =====================================================
+
+    async function apiRequest(endpoint, method = "GET", body = null) {
+
+        const token = getAdminToken();
+
+        if (!token) {
+            throw new Error(
+                "Admin token missing. Please login again."
+            );
+        }
+
+        const headers = {
+            "Authorization": "Bearer " + token
+        };
+
+        if (body !== null) {
+            headers["Content-Type"] = "application/json";
+        }
+
+        const options = {
+            method,
+            headers
+        };
+
+        if (body !== null) {
+            options.body = JSON.stringify(body);
+        }
+
+        const response = await fetch(API + endpoint, options);
+
+        const responseText = await response.text();
 
         let data = {};
 
         try {
-            data = text ? JSON.parse(text) : {};
+            data = responseText
+                ? JSON.parse(responseText)
+                : {};
         } catch {
-            throw new Error("Invalid response from backend.");
+            data = { message: responseText };
         }
 
-        if (!response.ok || data.success === false) {
+        if (!response.ok) {
             throw new Error(
-                data.message || "Request failed. HTTP: " + response.status
+                data.message ||
+                data.error ||
+                "Request failed. HTTP " + response.status
             );
         }
 
         return data;
     }
 
-    // MESSAGE
+    // =====================================================
+    // NORMALIZE VOTER DATA
+    // =====================================================
 
-    function showMessage(text, success = false) {
-        message.style.color = success ? "#65ffae" : "#ff8c8c";
-        message.textContent = text;
+    function normalizeVoter(v) {
+
+        return {
+            voterId: Number(
+                getValue(v, "voterId", "voter_id", "id")
+            ),
+
+            fullName: getValue(
+                v,
+                "fullName",
+                "full_name",
+                "name"
+            ),
+
+            email: getValue(v, "email"),
+
+            dateOfBirth: getValue(
+                v,
+                "dateOfBirth",
+                "date_of_birth",
+                "dob"
+            ),
+
+            constituencyId: Number(
+                getValue(v, "constituencyId", "constituency_id")
+            ),
+
+            isVerified: getValue(
+                v,
+                "isVerified",
+                "is_verified"
+            ),
+
+            createdAt: getValue(
+                v,
+                "createdAt",
+                "created_at"
+            )
+        };
     }
 
-    function getArray(data, property) {
+    // =====================================================
+    // NORMALIZE VOTE DATA
+    // =====================================================
 
-        if (Array.isArray(data)) return data;
+    function normalizeVote(v) {
 
-        if (Array.isArray(data[property])) return data[property];
+        return {
+            voteId: getValue(v, "voteId", "vote_id"),
 
-        if (Array.isArray(data.data)) return data.data;
+            voterId: Number(
+                getValue(v, "voterId", "voter_id")
+            ),
 
-        return [];
+            electionId: Number(
+                getValue(v, "electionId", "election_id")
+            ),
+
+            candidateId: Number(
+                getValue(v, "candidateId", "candidate_id")
+            ),
+
+            candidateName: getValue(
+                v,
+                "candidateName",
+                "candidate_name"
+            ),
+
+            electionName: getValue(
+                v,
+                "electionName",
+                "election_name"
+            ),
+
+            votedAt: getValue(
+                v,
+                "votedAt",
+                "voted_at"
+            ),
+
+            status: getValue(v, "status") || "Recorded"
+        };
     }
 
-    // DROPDOWN
-
-    function fillDropdown(select, items, idField, nameField, placeholder) {
-
-        select.innerHTML = "";
-
-        const first = document.createElement("option");
-        first.value = "";
-        first.textContent = placeholder;
-        select.appendChild(first);
-
-        items.forEach(item => {
-
-            const option = document.createElement("option");
-            option.value = item[idField];
-            option.textContent = item[nameField];
-
-            select.appendChild(option);
-        });
-    }
-
+    // =====================================================
     // LOAD ELECTIONS
+    // =====================================================
 
     async function loadElections() {
 
-        const data = await request("/api/elections");
-        const elections = getArray(data, "elections");
+        const data = await apiRequest("/api/elections");
 
-        fillDropdown(
-            electionSelect,
-            elections,
-            "election_id",
-            "election_name",
-            "Select District Election"
-        );
+        elections = getArray(data);
 
-        fillDropdown(
-            filterElection,
-            elections,
-            "election_id",
-            "election_name",
-            "All Elections"
-        );
+        if (!electionIdInput) return;
+
+        electionIdInput.innerHTML =
+            '<option value="">Select Election</option>';
+
+        elections.forEach(election => {
+
+            const id = Number(
+                getValue(
+                    election,
+                    "electionId",
+                    "election_id"
+                )
+            );
+
+            const name = getValue(
+                election,
+                "electionName",
+                "election_name"
+            );
+
+            if (id > 0) {
+                electionIdInput.add(
+                    new Option(
+                        name || "Election " + id,
+                        id
+                    )
+                );
+            }
+        });
     }
 
+    // =====================================================
     // LOAD DISTRICTS
+    // =====================================================
 
     async function loadDistricts() {
 
-        const data = await request("/api/districts");
-        const districts = getArray(data, "districts");
+        const data = await apiRequest("/api/districts");
 
-        fillDropdown(
-            districtSelect,
-            districts,
-            "district_id",
-            "district_name",
-            "Select District"
-        );
+        districts = getArray(data);
 
-        fillDropdown(
-            filterDistrict,
-            districts,
-            "district_id",
-            "district_name",
-            "All Districts"
-        );
+        if (!districtIdInput) return;
+
+        districtIdInput.innerHTML =
+            '<option value="">Select District</option>';
+
+        districts.forEach(district => {
+
+            const id = Number(
+                getValue(
+                    district,
+                    "districtId",
+                    "district_id"
+                )
+            );
+
+            const name = getValue(
+                district,
+                "districtName",
+                "district_name"
+            );
+
+            if (id > 0) {
+                districtIdInput.add(
+                    new Option(
+                        name || "District " + id,
+                        id
+                    )
+                );
+            }
+        });
     }
 
+    // =====================================================
     // LOAD PARTIES
+    // =====================================================
 
     async function loadParties() {
 
-        const data = await request("/api/parties");
-        const parties = getArray(data, "parties");
+        const data = await apiRequest("/api/parties");
 
-        fillDropdown(
-            partySelect,
-            parties,
-            "party_id",
-            "party_name",
-            "Select Political Party"
-        );
+        parties = getArray(data);
 
-        fillDropdown(
-            filterParty,
-            parties,
-            "party_id",
-            "party_name",
-            "All Political Parties"
-        );
+        if (!partyIdInput) return;
+
+        partyIdInput.innerHTML =
+            '<option value="">Select Party</option>';
+
+        parties.forEach(party => {
+
+            const id = Number(
+                getValue(
+                    party,
+                    "partyId",
+                    "party_id"
+                )
+            );
+
+            const name = getValue(
+                party,
+                "partyName",
+                "party_name",
+                "name"
+            );
+
+            if (id > 0) {
+                partyIdInput.add(
+                    new Option(
+                        name || "Party " + id,
+                        id
+                    )
+                );
+            }
+        });
     }
 
+    // =====================================================
     // LOAD CONSTITUENCIES
+    // =====================================================
 
     async function loadConstituencies(
         districtId,
-        selectedConstituencyId = null
+        selectedId = null
     ) {
 
-        constituencySelect.disabled = true;
+        if (!constituencyIdInput) return;
 
-        constituencySelect.innerHTML =
+        constituencyIdInput.innerHTML =
             '<option value="">Loading constituencies...</option>';
 
-        if (!districtId) {
-
-            constituencySelect.innerHTML =
-                '<option value="">Select District First</option>';
-
-            return;
-        }
-
-        const data = await request(
-            "/api/constituencies?districtId=" +
-            encodeURIComponent(districtId)
-        );
-
-        const constituencies = getArray(data, "constituencies");
-
-        fillDropdown(
-            constituencySelect,
-            constituencies,
-            "constituency_id",
-            "constituency_name",
-            "Select Constituency"
-        );
-
-        constituencySelect.disabled = constituencies.length === 0;
-
-        if (selectedConstituencyId !== null) {
-            constituencySelect.value = String(selectedConstituencyId);
-        }
-    }
-
-    districtSelect.addEventListener("change", async function () {
+        constituencyIdInput.disabled = true;
 
         try {
-            await loadConstituencies(districtSelect.value);
+
+            const data = await apiRequest(
+                "/api/constituencies?districtId=" +
+                encodeURIComponent(districtId)
+            );
+
+            constituencies = getArray(data);
+
+            constituencyIdInput.innerHTML =
+                '<option value="">Select Constituency</option>';
+
+            constituencies.forEach(item => {
+
+                const id = Number(
+                    getValue(
+                        item,
+                        "constituencyId",
+                        "constituency_id"
+                    )
+                );
+
+                const name = getValue(
+                    item,
+                    "constituencyName",
+                    "constituency_name"
+                );
+
+                if (id <= 0) return;
+
+                const option = new Option(
+                    (name || "Constituency") +
+                    " (ID: " + id + ")",
+                    id
+                );
+
+                if (selectedId && id === Number(selectedId)) {
+                    option.selected = true;
+                }
+
+                constituencyIdInput.add(option);
+            });
+
+            constituencyIdInput.disabled = false;
+
         } catch (error) {
 
-            constituencySelect.disabled = true;
-
-            constituencySelect.innerHTML =
+            constituencyIdInput.innerHTML =
                 '<option value="">Unable to load constituencies</option>';
 
+            console.error(
+                "Constituency loading error:",
+                error
+            );
+
             showMessage(error.message);
         }
-    });
+    }
 
-    // DISPLAY CANDIDATES
+    // =====================================================
+    // DISTRICT CHANGE
+    // =====================================================
 
-    function displayCandidates() {
+    if (districtIdInput) {
 
-        const filtered = candidates.filter(candidate => {
+        districtIdInput.addEventListener("change", function () {
 
-            const name = String(candidate.full_name || "").toLowerCase();
+            const districtId = Number(this.value);
 
-            return (
-                name.includes(appliedFilters.search) &&
-                (!appliedFilters.election ||
-                    String(candidate.election_id) === appliedFilters.election) &&
-                (!appliedFilters.district ||
-                    String(candidate.district_id) === appliedFilters.district) &&
-                (!appliedFilters.party ||
-                    String(candidate.party_id) === appliedFilters.party)
+            if (districtId > 0) {
+
+                loadConstituencies(districtId);
+
+            } else {
+
+                constituencies = [];
+
+                constituencyIdInput.innerHTML =
+                    '<option value="">Select District First</option>';
+
+                constituencyIdInput.disabled = true;
+            }
+        });
+    }
+
+    // =====================================================
+    // LOAD REGISTERED VOTERS
+    // =====================================================
+
+    async function loadVoters() {
+
+        const data = await apiRequest("/api/admin/voters");
+
+        registeredVoters = getArray(data)
+            .map(normalizeVoter)
+            .filter(voter => voter.voterId > 0);
+
+        populateCandidateVoterDropdown();
+    }
+
+    // =====================================================
+    // CANDIDATE FORM VOTER ID DROPDOWN
+    // NUMERIC VOTER IDs ONLY
+    // =====================================================
+
+    function populateCandidateVoterDropdown() {
+
+        if (!voterIdInput) return;
+
+        const previousValue = voterIdInput.value;
+
+        voterIdInput.innerHTML =
+            '<option value="">Select Voter ID</option>';
+
+        registeredVoters.forEach(voter => {
+
+            if (!voter.voterId) return;
+
+            voterIdInput.add(
+                new Option(
+                    String(voter.voterId),
+                    voter.voterId
+                )
             );
         });
-
-        candidateList.innerHTML = "";
-
-        if (filtered.length === 0) {
-
-            const empty = document.createElement("p");
-            empty.className = "empty-message";
-            empty.textContent = "No matching candidates found.";
-
-            candidateList.appendChild(empty);
-            return;
-        }
-
-        filtered.forEach(candidate => {
-
-            const card = document.createElement("div");
-            card.className = "candidate-card";
-
-            const name = document.createElement("h4");
-            name.textContent = candidate.full_name || "Unnamed Candidate";
-
-            const details = document.createElement("p");
-
-            details.textContent =
-                "Candidate ID: " + candidate.candidate_id +
-                "\nElection: " + (candidate.election_name || "N/A") +
-                " (ID: " + candidate.election_id + ")" +
-                "\nDistrict: " + (candidate.district_name || "N/A") +
-                "\nConstituency: " + (candidate.constituency_name || "N/A") +
-                "\nPolitical Party: " + (candidate.party_name || "N/A") +
-                "\nParty Symbol: " + (candidate.party_symbol || "N/A");
-
-            const actions = document.createElement("div");
-            actions.className = "candidate-actions";
-
-            const editButton = document.createElement("button");
-            editButton.type = "button";
-            editButton.className = "edit-btn";
-            editButton.textContent = "Edit";
-
-            editButton.addEventListener("click", () => {
-                editCandidate(candidate);
-            });
-
-            const deleteButton = document.createElement("button");
-            deleteButton.type = "button";
-            deleteButton.className = "delete-btn";
-            deleteButton.textContent = "Delete";
-
-            deleteButton.addEventListener("click", () => {
-                deleteCandidate(candidate);
-            });
-
-            actions.appendChild(editButton);
-            actions.appendChild(deleteButton);
-
-            card.appendChild(name);
-            card.appendChild(details);
-            card.appendChild(actions);
-
-            candidateList.appendChild(card);
-        });
-    }
-
-    // APPLY FILTERS
-
-    applyFiltersBtn.addEventListener("click", function () {
-
-        appliedFilters = {
-            search: searchInput.value.trim().toLowerCase(),
-            election: filterElection.value,
-            district: filterDistrict.value,
-            party: filterParty.value
-        };
-
-        displayCandidates();
-
-        showMessage("Candidate filters applied successfully.", true);
-    });
-
-    // CLEAR FILTERS
-
-    clearFiltersBtn.addEventListener("click", function () {
-
-        searchInput.value = "";
-        filterElection.value = "";
-        filterDistrict.value = "";
-        filterParty.value = "";
-
-        appliedFilters = {
-            search: "",
-            election: "",
-            district: "",
-            party: ""
-        };
-
-        displayCandidates();
-
-        showMessage("All filters cleared.", true);
-    });
-
-    // LOAD ALL ADMIN CANDIDATES
-    // IMPORTANT: GET /api/admin/candidates
-
-    async function loadCandidates() {
-
-        candidateList.textContent = "Loading candidates...";
-
-        try {
-
-            const data = await request("/api/admin/candidates");
-
-            candidates = getArray(data, "candidates").map(candidate => ({
-                ...candidate,
-                full_name: candidate.candidate_name || candidate.full_name || ""
-            }));
-
-            displayCandidates();
-
-        } catch (error) {
-
-            candidateList.textContent =
-                "Unable to load candidates: " + error.message;
-        }
-    }
-
-    // ADD / UPDATE CANDIDATE
-
-    form.addEventListener("submit", async function (event) {
-
-        event.preventDefault();
-
-        const fullName = candidateName.value.trim();
-        const electionId = Number(electionSelect.value);
-        const districtId = Number(districtSelect.value);
-        const constituencyId = Number(constituencySelect.value);
-        const partyId = Number(partySelect.value);
 
         if (
-            !fullName ||
-            !electionId ||
-            !districtId ||
-            !constituencyId ||
-            !partyId
+            previousValue &&
+            registeredVoters.some(
+                voter => voter.voterId === Number(previousValue)
+            )
         ) {
-            showMessage("Please enter and select all candidate details.");
-            return;
-        }
-
-        const candidateData = {
-            fullName,
-            electionId,
-            constituencyId,
-            partyId
-        };
-
-        const isEditing = editingCandidateId !== null;
-
-        addButton.disabled = true;
-        addButton.textContent = isEditing
-            ? "Updating Candidate..."
-            : "Adding Candidate...";
-
-        try {
-
-            const path = isEditing
-                ? "/api/admin/candidates/" + editingCandidateId
-                : "/api/admin/candidates";
-
-            const data = await request(path, {
-                method: isEditing ? "PUT" : "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(candidateData)
-            });
-
-            showMessage(
-                data.message || "Candidate saved successfully!",
-                true
-            );
-
-            resetForm();
-            await loadCandidates();
-
-        } catch (error) {
-
-            showMessage(error.message);
-
-        } finally {
-
-            addButton.disabled = false;
-
-            addButton.textContent =
-                editingCandidateId !== null
-                    ? "Update Candidate"
-                    : "Add Candidate";
-        }
-    });
-
-    // EDIT CANDIDATE
-
-    async function editCandidate(candidate) {
-
-        if (!candidate.party_id || !candidate.district_id) {
-            showMessage(
-                "Candidate party or district information is missing."
-            );
-            return;
-        }
-
-        try {
-
-            editingCandidateId = candidate.candidate_id;
-
-            candidateName.value = candidate.full_name;
-            electionSelect.value = String(candidate.election_id);
-            districtSelect.value = String(candidate.district_id);
-            partySelect.value = String(candidate.party_id);
-
-            await loadConstituencies(
-                candidate.district_id,
-                candidate.constituency_id
-            );
-
-            if (!constituencySelect.value) {
-                throw new Error("Could not select candidate constituency.");
-            }
-
-            addButton.textContent = "Update Candidate";
-            editCancelContainer.style.display = "block";
-
-            showMessage(
-                "Editing candidate ID: " + candidate.candidate_id,
-                true
-            );
-
-            form.scrollIntoView({
-                behavior: "smooth",
-                block: "start"
-            });
-
-        } catch (error) {
-
-            resetForm();
-            showMessage(error.message);
+            voterIdInput.value = previousValue;
         }
     }
 
-    // DELETE CANDIDATE
+    // =====================================================
+    // AUTO-FILL CANDIDATE NAME
+    // =====================================================
 
-    async function deleteCandidate(candidate) {
+    if (voterIdInput) {
+
+        voterIdInput.addEventListener("change", function () {
+
+            const voterId = Number(this.value);
+
+            const voter = registeredVoters.find(
+                item => item.voterId === voterId
+            );
+
+            if (candidateName) {
+                candidateName.value =
+                    voter ? voter.fullName || "" : "";
+            }
+        });
+    }
+
+    // =====================================================
+    // LOAD VOTERS WHO HAVE VOTED
+    // =====================================================
+
+    async function loadVotedVoters() {
+
+        if (!votedVoterFilter) return;
+
+        votedVoterFilter.innerHTML =
+            '<option value="">Loading voter IDs...</option>';
+
+        const data = await apiRequest(
+            "/api/admin/voters/voted"
+        );
+
+        votedVoters = getArray(data);
+
+        populateVotedVoterDropdown();
+    }
+
+    // =====================================================
+    // POPULATE VOTED VOTER DROPDOWN
+    // NUMERIC IDs ONLY
+    // =====================================================
+
+    function populateVotedVoterDropdown() {
+
+        if (!votedVoterFilter) return;
+
+        votedVoterFilter.innerHTML =
+            '<option value="">Select Voter ID</option>';
+
+        const voterIds = new Set();
+
+        votedVoters.forEach(item => {
+
+            const id = Number(
+                getValue(item, "voterId", "voter_id")
+            );
+
+            if (id > 0) {
+                voterIds.add(id);
+            }
+        });
+
+        [...voterIds]
+            .sort((a, b) => a - b)
+            .forEach(id => {
+
+                votedVoterFilter.add(
+                    new Option(String(id), id)
+                );
+            });
+
+        if (voterIds.size === 0) {
+
+            votedVoterFilter.innerHTML =
+                '<option value="">No voters have voted yet</option>';
+        }
+    }
+
+    // =====================================================
+    // FIND VOTER PROFILE
+    // =====================================================
+
+    function getVoterForId(voterId) {
+
+        const id = Number(voterId);
+
+        const registered = registeredVoters.find(
+            voter => voter.voterId === id
+        );
+
+        if (registered) return registered;
+
+        const voted = votedVoters.find(
+            item =>
+                Number(
+                    getValue(item, "voterId", "voter_id")
+                ) === id
+        );
+
+        return voted ? normalizeVoter(voted) : null;
+    }
+
+    // =====================================================
+    // GET VOTING HISTORY
+    // =====================================================
+
+    function getVotesForVoter(voterId) {
+
+        return votedVoters
+            .filter(item =>
+                Number(
+                    getValue(item, "voterId", "voter_id")
+                ) === Number(voterId)
+            )
+            .map(normalizeVote);
+    }
+
+    // =====================================================
+    // GET CONSTITUENCY NAME
+    // =====================================================
+
+    function getConstituencyName(constituencyId) {
+
+        const constituency = constituencies.find(item =>
+            Number(
+                getValue(
+                    item,
+                    "constituencyId",
+                    "constituency_id"
+                )
+            ) === Number(constituencyId)
+        );
+
+        return constituency
+            ? getValue(
+                constituency,
+                "constituencyName",
+                "constituency_name"
+            )
+            : constituencyId || "Not available";
+    }
+
+    // =====================================================
+    // DISPLAY VOTER PROFILE AND VOTING HISTORY
+    // =====================================================
+
+    function displayVotedVoterDetails(voterId) {
+
+        if (!votedVoterDetails) return;
+
+        selectedVoterId = Number(voterId);
+
+        const voter = getVoterForId(selectedVoterId);
+
+        const votes = getVotesForVoter(selectedVoterId);
+
+        if (!voter) {
+
+            votedVoterDetails.innerHTML =
+                '<p class="empty-message">Voter details were not found.</p>';
+
+            return;
+        }
+
+        const constituencyName =
+            getConstituencyName(voter.constituencyId);
+
+        let historyHTML = "";
+
+        if (votes.length === 0) {
+
+            historyHTML =
+                '<p class="empty-message">No voting history found.</p>';
+
+        } else {
+
+            historyHTML = `
+                <div style="width:100%;overflow-x:auto;">
+                    <table style="
+                        width:100%;
+                        border-collapse:collapse;
+                        margin-top:15px;
+                        background:white;
+                    ">
+                        <thead>
+                            <tr style="background:#dbeafe;">
+                                <th style="padding:10px;border:1px solid #94a3b8;">Vote ID</th>
+                                <th style="padding:10px;border:1px solid #94a3b8;">Election</th>
+                                <th style="padding:10px;border:1px solid #94a3b8;">Candidate</th>
+                                <th style="padding:10px;border:1px solid #94a3b8;">Voting Date</th>
+                                <th style="padding:10px;border:1px solid #94a3b8;">Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            ${votes.map(vote => `
+                                <tr>
+                                    <td style="padding:10px;border:1px solid #94a3b8;">
+                                        ${escapeHTML(vote.voteId)}
+                                    </td>
+
+                                    <td style="padding:10px;border:1px solid #94a3b8;">
+                                        ${escapeHTML(
+                                            vote.electionName ||
+                                            vote.electionId ||
+                                            "Not available"
+                                        )}
+                                    </td>
+
+                                    <td style="padding:10px;border:1px solid #94a3b8;">
+                                        ${escapeHTML(
+                                            vote.candidateName ||
+                                            vote.candidateId ||
+                                            "Not available"
+                                        )}
+                                    </td>
+
+                                    <td style="padding:10px;border:1px solid #94a3b8;">
+                                        ${escapeHTML(
+                                            vote.votedAt || "Not available"
+                                        )}
+                                    </td>
+
+                                    <td style="padding:10px;border:1px solid #94a3b8;">
+                                        ${escapeHTML(vote.status)}
+                                    </td>
+                                </tr>
+                            `).join("")}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        // =====================================================
+        // COMPACT VOTER PROFILE - SPACING CORRECTED
+        // =====================================================
+
+        votedVoterDetails.innerHTML = `
+
+            <div class="candidate-card"
+                 style="padding:14px 16px; margin-bottom:12px;">
+
+                <h4 style="
+                    margin:0 0 10px 0;
+                    padding:0;
+                    line-height:1.3;
+                ">
+                    Voter Profile
+                </h4>
+
+                <div style="
+                    display:grid;
+                    grid-template-columns:130px minmax(0, 1fr);
+                    column-gap:12px;
+                    row-gap:5px;
+                    line-height:1.4;
+                    margin:0;
+                    padding:0;
+                ">
+
+                    <strong style="margin:0;">Voter ID:</strong>
+                    <span style="margin:0; overflow-wrap:anywhere;">
+                        ${escapeHTML(voter.voterId)}
+                    </span>
+
+                    <strong style="margin:0;">Full Name:</strong>
+                    <span style="margin:0; overflow-wrap:anywhere;">
+                        ${escapeHTML(voter.fullName || "Not available")}
+                    </span>
+
+                    <strong style="margin:0;">Email:</strong>
+                    <span style="margin:0; overflow-wrap:anywhere;">
+                        ${escapeHTML(voter.email || "Not available")}
+                    </span>
+
+                    <strong style="margin:0;">Date of Birth:</strong>
+                    <span style="margin:0;">
+                        ${escapeHTML(voter.dateOfBirth || "Not available")}
+                    </span>
+
+                    <strong style="margin:0;">Constituency:</strong>
+                    <span style="margin:0;">
+                        ${escapeHTML(constituencyName)}
+                    </span>
+
+                </div>
+
+            </div>
+
+            <div class="candidate-card">
+
+                <h4>Voting History</h4>
+
+                ${historyHTML}
+
+            </div>
+
+            <div class="voter-voting-buttons">
+
+                <button
+                    type="button"
+                    id="editVoterAccountBtn"
+                >
+                    Edit Voter Account
+                </button>
+
+                <button
+                    type="button"
+                    id="deleteVoterAccountBtn"
+                    class="delete-btn"
+                >
+                    Deactivate Voter Account
+                </button>
+
+            </div>
+        `;
+
+        document
+            .getElementById("editVoterAccountBtn")
+            .addEventListener("click", editVoterAccount);
+
+        document
+            .getElementById("deleteVoterAccountBtn")
+            .addEventListener("click", deleteVoterAccount);
+    }
+
+    // =====================================================
+    // VIEW VOTER DETAILS BUTTON
+    // =====================================================
+
+    if (filterVotedVoterBtn) {
+
+        filterVotedVoterBtn.addEventListener(
+            "click",
+            function () {
+
+                const voterId = Number(votedVoterFilter.value);
+
+                if (!voterId) {
+                    alert("Please select a voter ID.");
+                    return;
+                }
+
+                displayVotedVoterDetails(voterId);
+            }
+        );
+    }
+
+    // =====================================================
+    // VOTED VOTER DROPDOWN CHANGE
+    // =====================================================
+
+    if (votedVoterFilter) {
+
+        votedVoterFilter.addEventListener("change", function () {
+
+            if (votedVoterDetails) {
+
+                votedVoterDetails.innerHTML =
+                    '<p class="empty-message">Click View Details to display this voter.</p>';
+            }
+
+            selectedVoterId = null;
+        });
+    }
+
+    // =====================================================
+    // REFRESH VOTED VOTERS BUTTON
+    // =====================================================
+
+    if (refreshVotedVotersBtn) {
+
+        refreshVotedVotersBtn.addEventListener(
+            "click",
+            async function () {
+
+                try {
+
+                    refreshVotedVotersBtn.disabled = true;
+
+                    await loadVoters();
+
+                    await loadVotedVoters();
+
+                    if (votedVoterDetails) {
+
+                        votedVoterDetails.innerHTML =
+                            '<p class="empty-message">Select a voter ID to view voting details.</p>';
+                    }
+
+                    selectedVoterId = null;
+
+                    alert("Voter IDs refreshed successfully.");
+
+                } catch (error) {
+
+                    alert(
+                        "Unable to refresh voter IDs: " +
+                        error.message
+                    );
+
+                } finally {
+
+                    refreshVotedVotersBtn.disabled = false;
+                }
+            }
+        );
+    }
+
+    // =====================================================
+    // EDIT VOTER ACCOUNT - INLINE FORM
+    // PUT /api/admin/voters/{voterId}
+    // =====================================================
+
+    function formatDateForInput(value) {
+
+        if (!value) return "";
+
+        const text = String(value).trim();
+
+        const match = text.match(/^(\d{4}-\d{2}-\d{2})/);
+
+        return match ? match[1] : "";
+    }
+
+    function editVoterAccount() {
+
+        const voterId = selectedVoterId;
+
+        const voter = getVoterForId(voterId);
+
+        if (!voter || !votedVoterDetails) {
+
+            showMessage("Voter account not found.");
+
+            return;
+        }
+
+        const constituencyValue = voter.constituencyId || "";
+
+        votedVoterDetails.innerHTML = `
+
+            <div class="candidate-card">
+
+                <h4>Edit Voter Account</h4>
+
+                <form id="editVoterInlineForm">
+
+                    <div class="form-group">
+
+                        <label for="editVoterFullName">
+                            Full Name
+                        </label>
+
+                        <input
+                            type="text"
+                            id="editVoterFullName"
+                            maxlength="100"
+                            value="${escapeHTML(voter.fullName || "")}"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="editVoterEmail">
+                            Email
+                        </label>
+
+                        <input
+                            type="email"
+                            id="editVoterEmail"
+                            maxlength="254"
+                            value="${escapeHTML(voter.email || "")}"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="editVoterDob">
+                            Date of Birth
+                        </label>
+
+                        <input
+                            type="date"
+                            id="editVoterDob"
+                            value="${escapeHTML(formatDateForInput(voter.dateOfBirth))}"
+                        >
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="editVoterConstituency">
+                            Constituency ID
+                        </label>
+
+                        <input
+                            type="number"
+                            id="editVoterConstituency"
+                            min="1"
+                            step="1"
+                            value="${escapeHTML(constituencyValue)}"
+                            required
+                        >
+
+                        <span class="field-note">
+                            Enter the existing constituency ID.
+                        </span>
+
+                    </div>
+
+                    <div class="voter-voting-buttons">
+
+                        <button
+                            type="submit"
+                            id="saveVoterChangesBtn"
+                        >
+                            Save Changes
+                        </button>
+
+                        <button
+                            type="button"
+                            id="cancelVoterEditBtn"
+                            class="delete-btn"
+                        >
+                            Cancel
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+        `;
+
+        const editForm =
+            document.getElementById("editVoterInlineForm");
+
+        const cancelButton =
+            document.getElementById("cancelVoterEditBtn");
+
+        cancelButton.addEventListener("click", function () {
+
+            displayVotedVoterDetails(voterId);
+
+        });
+
+        editForm.addEventListener("submit", async function (event) {
+
+            event.preventDefault();
+
+            const fullName = document
+                .getElementById("editVoterFullName")
+                .value.trim();
+
+            const email = document
+                .getElementById("editVoterEmail")
+                .value.trim();
+
+            const dateOfBirth = document
+                .getElementById("editVoterDob")
+                .value;
+
+            const constituencyId = Number(
+                document.getElementById("editVoterConstituency").value
+            );
+
+            if (
+                !fullName ||
+                !email ||
+                !Number.isInteger(constituencyId) ||
+                constituencyId <= 0
+            ) {
+
+                showMessage(
+                    "Please enter a valid name, email and constituency ID."
+                );
+
+                return;
+            }
+
+            const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+            if (!emailPattern.test(email)) {
+
+                showMessage("Please enter a valid email address.");
+
+                return;
+            }
+
+            const payload = {
+                fullName: fullName,
+                email: email,
+                constituencyId: constituencyId
+            };
+
+            const saveButton =
+                document.getElementById("saveVoterChangesBtn");
+
+            try {
+
+                saveButton.disabled = true;
+
+                saveButton.textContent = "Saving Changes...";
+
+                const result = await apiRequest(
+                    "/api/admin/voters/" + voterId,
+                    "PUT",
+                    payload
+                );
+
+                showMessage(
+                    result.message ||
+                    "Voter account updated successfully.",
+                    true
+                );
+
+                await loadVoters();
+
+                await loadVotedVoters();
+
+                if (votedVoterFilter) {
+                    votedVoterFilter.value = String(voterId);
+                }
+
+                displayVotedVoterDetails(voterId);
+
+            } catch (error) {
+
+                showMessage(
+                    "Unable to update voter account: " +
+                    error.message
+                );
+
+                saveButton.disabled = false;
+
+                saveButton.textContent = "Save Changes";
+            }
+        });
+    }
+
+    // =====================================================
+    // DEACTIVATE VOTER ACCOUNT
+    // DELETE /api/admin/voters/{voterId}
+    // =====================================================
+
+    async function deleteVoterAccount() {
+
+        const voterId = selectedVoterId;
+
+        if (!voterId) {
+
+            alert("Please select a voter.");
+
+            return;
+        }
 
         const confirmed = confirm(
-            "Are you sure you want to delete " +
-            candidate.full_name +
-            " (Candidate ID: " + candidate.candidate_id + ")?"
+
+            "Are you sure you want to deactivate voter account " +
+            voterId + "?\n\n" +
+
+            "The voter will no longer be able to log in. " +
+
+            "Previous voting records will be preserved."
+
         );
 
         if (!confirmed) return;
 
         try {
 
-            const data = await request(
-                "/api/admin/candidates/" + candidate.candidate_id,
-                { method: "DELETE" }
+            const result = await apiRequest(
+                "/api/admin/voters/" + voterId,
+                "DELETE"
             );
 
-            showMessage(
-                data.message || "Candidate deleted successfully!",
-                true
+            alert(
+                result.message ||
+                "Voter account deactivated successfully."
             );
 
-            await loadCandidates();
+            selectedVoterId = null;
+
+            if (votedVoterDetails) {
+
+                votedVoterDetails.innerHTML = `
+
+                    <p class="empty-message">
+                        Select a voter ID to view voting details.
+                    </p>
+
+                `;
+            }
+
+            await loadVoters();
+
+            await loadVotedVoters();
 
         } catch (error) {
 
-            showMessage(error.message);
+            alert(
+                "Unable to deactivate voter account: " +
+                error.message
+            );
         }
     }
 
-    // RESET FORM
+    // =====================================================
+    // ADD CANDIDATE
+    // POST /api/admin/candidates
+    // =====================================================
 
-    function resetForm() {
+    if (candidateForm) {
 
-        form.reset();
+        candidateForm.addEventListener(
+            "submit",
+            async function (event) {
 
-        editingCandidateId = null;
+                event.preventDefault();
 
-        constituencySelect.disabled = true;
+                const fullName = candidateName.value.trim();
 
-        constituencySelect.innerHTML =
-            '<option value="">Select District First</option>';
+                const voterId = Number(voterIdInput.value);
 
-        addButton.textContent = "Add Candidate";
-        editCancelContainer.style.display = "none";
+                const electionId = Number(electionIdInput.value);
+
+                const constituencyId =
+                    Number(constituencyIdInput.value);
+
+                const partyId = Number(partyIdInput.value);
+
+                if (
+                    !fullName ||
+                    !voterId ||
+                    !electionId ||
+                    !constituencyId ||
+                    !partyId
+                ) {
+
+                    showMessage(
+                        "Please fill in all candidate details."
+                    );
+
+                    return;
+                }
+
+                const selectedVoter = registeredVoters.find(
+                    voter => voter.voterId === voterId
+                );
+
+                if (!selectedVoter) {
+
+                    showMessage(
+                        "Please select a valid registered Voter ID."
+                    );
+
+                    return;
+                }
+
+                const payload = {
+                    fullName,
+                    voterId,
+                    electionId,
+                    constituencyId,
+                    partyId
+                };
+
+                const submitButton =
+                    document.getElementById("addCandidateBtn");
+
+                try {
+
+                    if (submitButton) {
+
+                        submitButton.disabled = true;
+
+                        submitButton.textContent =
+                            "Adding Candidate...";
+                    }
+
+                    const result = await apiRequest(
+                        "/api/admin/candidates",
+                        "POST",
+                        payload
+                    );
+
+                    showMessage(
+                        result.message ||
+                        "Candidate added successfully.",
+                        true
+                    );
+
+                    candidateForm.reset();
+
+                    if (constituencyIdInput) {
+
+                        constituencyIdInput.innerHTML =
+                            '<option value="">Select District First</option>';
+
+                        constituencyIdInput.disabled = true;
+                    }
+
+                    populateCandidateVoterDropdown();
+
+                } catch (error) {
+
+                    showMessage(
+                        "Unable to add candidate: " +
+                        error.message
+                    );
+
+                } finally {
+
+                    if (submitButton) {
+
+                        submitButton.disabled = false;
+
+                        submitButton.textContent = "Add Candidate";
+                    }
+                }
+            }
+        );
     }
 
-    // CANCEL EDIT
+    // =====================================================
+    // BACK TO ADMIN DASHBOARD
+    // =====================================================
 
-    cancelEditBtn.addEventListener("click", function () {
+    if (backBtn) {
 
-        resetForm();
-        showMessage("Edit cancelled.", true);
-    });
+        backBtn.addEventListener("click", function () {
 
-    // BACK TO DASHBOARD
+            window.location.href = "admin-dashboard.html";
 
-    backButton.addEventListener("click", function () {
-        window.location.href = "admin-dashboard.html";
-    });
+        });
+    }
 
-    // INITIALIZE
+    // =====================================================
+    // INITIALIZE PAGE
+    // =====================================================
 
     async function initializePage() {
+
+        if (!getAdminToken()) {
+
+            alert("Admin token missing. Please login again.");
+
+            window.location.href = "login.html";
+
+            return;
+        }
 
         try {
 
             await Promise.all([
+
                 loadElections(),
+
                 loadDistricts(),
+
                 loadParties()
+
             ]);
 
-            await loadCandidates();
+            await loadVoters();
+
+            await loadVotedVoters();
+
+            showMessage(
+                "Candidate management loaded successfully.",
+                true
+            );
 
         } catch (error) {
 
+            console.error(
+                "Page initialization error:",
+                error
+            );
+
             showMessage(
-                "Page initialization failed: " + error.message
+                "Unable to load page: " + error.message
             );
         }
     }

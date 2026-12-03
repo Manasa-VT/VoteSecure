@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>VoteSecure - Confirm Your Vote</title>
+    <title>VoteSecure - Review Your Vote</title>
 
     <link rel="stylesheet" href="../css/votesecure-theme.css">
 
@@ -23,40 +23,69 @@
             align-items: center;
             justify-content: center;
             padding: 25px;
+            background: linear-gradient(135deg, #dbeafe, #fce7f3);
         }
 
         .container {
             width: 100%;
-            max-width: 850px;
+            max-width: 900px;
             padding: 35px;
             background: #ffffff;
             border: 2px solid #2563eb;
-            border-radius: 16px;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            border-radius: 18px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.13);
         }
 
-        h1 {
+        .brand {
             text-align: center;
             font-size: 34px;
+            font-weight: bold;
             color: #1e3a8a;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
         }
 
         h2 {
             text-align: center;
             color: #1e293b;
+            font-size: 25px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #64748b;
+            font-size: 15px;
             margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .step-label {
+            display: inline-block;
+            background: #dbeafe;
+            color: #1d4ed8;
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 18px;
         }
 
         .notice {
             border: 1px solid #bfdbfe;
             background: #eff6ff;
             color: #1e40af;
-            padding: 18px;
+            padding: 17px;
             border-radius: 10px;
-            line-height: 1.6;
+            line-height: 1.7;
             margin-bottom: 25px;
-            text-align: center;
+            font-size: 14px;
+        }
+
+        .section-title {
+            color: #1e3a8a;
+            font-size: 19px;
+            font-weight: bold;
+            margin-bottom: 12px;
         }
 
         .info-box {
@@ -69,16 +98,50 @@
             line-height: 2;
             white-space: pre-line;
             overflow-wrap: anywhere;
-            min-height: 100px;
+            min-height: 110px;
+            font-size: 15px;
+        }
+
+        .important-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 22px;
+        }
+
+        .important-box h3 {
+            color: #1e3a8a;
+            font-size: 17px;
+            margin-bottom: 12px;
+        }
+
+        .important-box ul {
+            padding-left: 22px;
+            color: #475569;
+            line-height: 1.9;
+            font-size: 14px;
+        }
+
+        .warning {
+            color: #b45309;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 9px;
+            padding: 14px;
+            margin-top: 18px;
+            font-size: 14px;
+            line-height: 1.6;
         }
 
         #message {
             text-align: center;
-            margin: 18px 0;
-            min-height: 24px;
+            margin: 20px 0;
+            min-height: 25px;
             font-weight: 600;
             overflow-wrap: anywhere;
             white-space: pre-line;
+            line-height: 1.6;
         }
 
         .buttons {
@@ -89,7 +152,7 @@
 
         button {
             flex: 1;
-            padding: 14px 18px;
+            padding: 15px 18px;
             border: none;
             border-radius: 9px;
             font-size: 15px;
@@ -105,6 +168,7 @@
 
         #confirmVoteBtn:hover:not(:disabled) {
             background: #15803d;
+            transform: translateY(-2px);
         }
 
         #backBtn {
@@ -113,18 +177,23 @@
 
         #backBtn:hover {
             background: #1d4ed8;
+            transform: translateY(-2px);
         }
 
         button:disabled {
+            background: #94a3b8 !important;
             cursor: not-allowed;
-            opacity: 0.6;
+            opacity: 0.7;
+            transform: none !important;
         }
 
         .footer {
             text-align: center;
             font-size: 13px;
             color: #64748b;
-            margin-top: 25px;
+            margin-top: 28px;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 18px;
         }
 
         @media (max-width: 600px) {
@@ -136,7 +205,7 @@
                 flex-direction: column;
             }
 
-            h1 {
+            .brand {
                 font-size: 28px;
             }
 
@@ -151,40 +220,88 @@
 
 <main class="container">
 
-    <h1>🗳️ VoteSecure</h1>
+    <div class="brand">🗳️ VoteSecure</div>
 
-    <h2>Confirm Your Vote</h2>
+    <h2>Review Your Vote</h2>
+
+    <p class="subtitle">
+        You have selected a candidate.
+        Please review the details below before submitting your final vote.
+    </p>
+
+    <div style="text-align:center;">
+        <span class="step-label">FINAL STEP — VOTE CONFIRMATION</span>
+    </div>
 
     <div class="notice">
-        Please carefully verify your selected candidate before submitting your vote.
-        Your vote cannot be changed after successful submission.
+        <strong>Why are you seeing this page?</strong><br>
+        This is the final verification stage of your voting process.
+        Your candidate selection has not yet been submitted.
+        Review your selected candidate and confirm only when you are sure
+        about your choice.
+    </div>
+
+    <div class="section-title">
+        👤 Your Voter Information
+    </div>
+
+    <div id="voterInfo" class="info-box">
+        Loading voter information...
+    </div>
+
+    <div class="section-title">
+        📋 Your Selected Candidate
     </div>
 
     <div id="candidateInfo" class="info-box">
         Loading candidate information...
     </div>
 
+    <div class="important-box">
+
+        <h3>🔒 What happens when you confirm your vote?</h3>
+
+        <ul>
+            <li>Your selected candidate will be submitted to the election system.</li>
+            <li>Your vote will be securely recorded in the database.</li>
+            <li>You can cast only one vote in the same election.</li>
+            <li>After successful submission, you cannot change your vote.</li>
+            <li>You will receive a confirmation after your vote is recorded.</li>
+        </ul>
+
+    </div>
+
+    <div class="warning">
+        <strong>Important:</strong>
+        Please make sure that the selected candidate belongs to your
+        registered constituency and that you are eligible for this election.
+    </div>
+
     <p id="message">
-        Checking election status...
+        Checking election eligibility...
     </p>
 
     <div class="buttons">
 
         <button type="button" id="backBtn">
-            Back to Candidates
+            ← Back to Candidates
         </button>
 
         <button type="button" id="confirmVoteBtn" disabled>
-            Confirm Your Vote
+            Confirm and Submit Vote
         </button>
 
     </div>
 
     <div class="footer">
         VoteSecure - Secure Online Voting Management System
+        <br>
+        Your choice matters. Your vote is important.
     </div>
 
 </main>
-<script src="../js/vote.js?v=31"></script>
+
+<script src="../js/vote.js?v=32"></script>
+
 </body>
 </html>
